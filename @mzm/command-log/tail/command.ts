@@ -2,8 +2,8 @@ import {debuglog} from 'node:util'
 import {MZMCommand, EnumType, colors, pprint} from '@mzm/core'
 import type {RequestError} from '@mzm/core'
 import {WebsocketProtocol as PROTOCOL, Socket} from './web-socket.ts'
-import {AuthorizationError} from '@mzm/core/error'
-import type {SocketOptions} from './web-socket.ts'
+import {AuthorizationError, CommunicationError} from '@mzm/core/error'
+import type {RejectedDetail, SocketOptions} from './web-socket.ts'
 import {storage} from '@mzm/config'
 import {toArray} from '@mzm/core/lang'
 import {WINDOWS} from '@mzm/core/platform'
@@ -113,19 +113,34 @@ const tail = new MZMCommand()
       console.error('error encountered')
     })
 
-    if (!WINDOWS) process.on('SIGTERM', () => {
-      ws.close()
-    })
+    // settles once the stream ends: on a signal, or when the server refuses the connection
+    const done = new Promise<void>((resolve, reject) => {
+      const stop = () => {
+        ws.close()
+        resolve()
+      }
 
-    process.on('SIGINT', () => {
-      ws.close()
-    })
+      ws.addEventListener('rejected', ((event: CustomEvent<RejectedDetail>) => {
+        const {status} = event.detail
+        debug('connection rejected: %s', event.detail.message)
+        if (status === 401 || status === 403) return reject(AuthorizationError.from(
+          `The access key was rejected. Check that ${colors.magenta('MZM_ACCESS_KEY')} is valid`
+        , {status}
+        ))
 
-    process.on('SIGHUP', () => {
-      ws.close()
+        reject(CommunicationError.from(
+          `The log stream refused the connection (HTTP ${status})`
+        , {status}
+        ))
+      }) as EventListener)
+
+      if (!WINDOWS) process.on('SIGTERM', stop)
+      process.on('SIGINT', stop)
+      process.on('SIGHUP', stop)
     })
 
     ws.open()
+    await done
   })
 
 export {tail}
