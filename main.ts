@@ -15,6 +15,7 @@ import {GithubReleasesUpgradeCommand} from '@mzm/command-upgrade'
 import {providers} from '@mzm/core/update'
 import {logo} from '@mzm/core/assets'
 import {storage} from '@mzm/config'
+import {configureColor} from '@mzm/core/color'
 
 const debug = debuglog('core:command:entry')
 
@@ -39,6 +40,7 @@ const upgrade = new GithubReleasesUpgradeCommand({
   })
 })
 if (import.meta.main) {
+  configureColor()
   const previous_version: string | null = await storage.getOne('upgrade.cleanup.file') as string | null
   if (previous_version) {
     debug('previous version cleanup: %s', previous_version)
