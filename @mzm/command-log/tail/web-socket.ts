@@ -8,6 +8,19 @@ export enum WebsocketProtocol {
   XML = 'xml',
 }
 
+// bun reports a refused upgrade as "Expected 101 status code: <status>"
+const HANDSHAKE_STATUS = /Expected 101 status code: (\d{3})/
+
+/**
+ * Detail of the `rejected` event, dispatched when the server refuses the
+ * web socket upgrade with a client error (4xx). Retrying will not help, so
+ * the socket closes itself rather than reconnecting.
+ */
+export type RejectedDetail = {
+  status: number
+  message: string
+}
+
 export type SocketOptions = {
   q?: string
   hosts?: string
@@ -88,12 +101,22 @@ export class Socket extends EventTarget {
     this.dispatchEvent(new Event('open'))
   }
   private onClose(evt: CloseEvent) {
-    //console.log('closed: reconnecting')
+    // closed on purpose, nothing to report or recover from
+    if (this.controller.signal.aborted) return
     this.dispatchEvent(new CustomEvent('close', {detail: evt}))
     this.reconnect()
   }
   private onError(evt: ErrorEvent | Event) {
-    console.log('error: %s reconnecting', (evt as ErrorEvent).message)
+    const message = (evt as ErrorEvent).message ?? ''
+    const status = Number(HANDSHAKE_STATUS.exec(message)?.[1])
+    if (status >= 400 && status < 500) {
+      this.close()
+      const detail: RejectedDetail = {status, message}
+      this.dispatchEvent(new CustomEvent('rejected', {detail}))
+      return
+    }
+
+    console.error('error: %s reconnecting', message)
     this.reconnect()
   }
   private onMessage(evt: MessageEvent) {
