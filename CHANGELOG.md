@@ -1,5 +1,35 @@
 ## Changelog
 
+# [3.0.0](https://github.com/mezmo/cli/compare/v2.1.0...v3.0.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **version**: fix a typo in the version commend help text [4214f1e](https://github.com/mezmo/cli/commit/4214f1ec3b22220c0f57f36d7d83ee38493cda14) - Eric Satterwhite
+
+
+### Chores
+
+* **build**: re-construct the build process for bun [63d767c](https://github.com/mezmo/cli/commit/63d767c59ead0d281e63e09baf566466bb0d5f32) - Eric Satterwhite
+* **ci**: update macos signing [da80eea](https://github.com/mezmo/cli/commit/da80eea5bb300802b314cb83f6ca5637d7d65b64) - Eric Satterwhite
+* **config**: convert config module to bun [f2af85a](https://github.com/mezmo/cli/commit/f2af85a073cb380196ba1e6c2d7845667a09abf0) - Eric Satterwhite
+* **core**: update mzm/core to work with bun [5ff69c8](https://github.com/mezmo/cli/commit/5ff69c844a63c0507162d3356a0e0813fd97cee0) - Eric Satterwhite
+* **deps**: cliffy@1.3.1 [ae7522a](https://github.com/mezmo/cli/commit/ae7522a6e9efabfef5902fe82dd33720253bfc1e) - Eric Satterwhite
+* **pkg**: remove deno metadata and manifests [5692b2d](https://github.com/mezmo/cli/commit/5692b2db119f7244888c344297a6c6825bc88117) - Eric Satterwhite
+
+
+### Features
+
+* **commands**: port of the set command [7b66f4c](https://github.com/mezmo/cli/commit/7b66f4cc2ee3781ebcb97b7a6ac8ed4f7726116d) - Eric Satterwhite
+* **pkg**: replace deno with bun [4bc57a9](https://github.com/mezmo/cli/commit/4bc57a97eae7e26adb38661f73288e9d703182ec) - Eric Satterwhite
+
+
+### **BREAKING CHANGES**
+
+* **config:** configuration ported to new kv table
+* **config:** configuration ttl is now a filter
+* **config:** migration versions moved to table
+
 # [2.1.0](https://github.com/mezmo/cli/compare/v2.0.6...v2.1.0) (2026-09-15)
 
 
