@@ -136,3 +136,56 @@ export function toDateTime(datetime: string|number, tz: string = Temporal.Now.ti
   const instant = Temporal.Instant.fromEpochMilliseconds(result.getTime())
   return instant.toZonedDateTimeISO(tz)
 }
+
+export interface DateTimeRange {
+  from: Temporal.ZonedDateTime
+  to: Temporal.ZonedDateTime
+}
+
+/**
+ * Parses a natural language time range into a pair of Temporal.ZonedDateTime objects.
+ *
+ * Supported forms:
+ *   - Explicit ranges: "yesterday from 3pm to 5pm", "last monday to now", "Nov 1 - Nov 3"
+ *   - Two points in time: "between noon and 2pm" (first is the start, second the end)
+ *   - A single point in time: "last 3 hours", "past 2 days", "yesterday"
+ *     (treated as a range from that point until now)
+ *
+ * @param {string} text - The natural language time range
+ * @param {string} [tz=Temporal.Now.timeZoneId()] - IANA timezone for the results
+ * @param {Date} [ref=new Date()] - Reference date used to resolve relative expressions
+ *
+ * @returns {DateTimeRange|null} The parsed range, or null if the text could not be
+ *                               parsed or the start is not before the end
+ *
+ * @example
+ * parseRange('last 3 hours') // {from: <3 hours ago>, to: <now>}
+ *
+ * @example
+ * parseRange('not a time') // null
+ */
+export function parseRange(
+  text: string
+, tz: string = Temporal.Now.timeZoneId()
+, ref: Date = new Date()
+): DateTimeRange | null {
+  if (typeof text !== 'string' || !text.trim()) return null
+
+  const results = casual.parse(text, ref)
+  if (!results.length) return null
+
+  const [first, second] = results
+  const start: Date = first.start.date()
+  let end: Date
+  if (first.end) end = first.end.date()
+  else if (second) end = (second.end ?? second.start).date()
+  else end = ref
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
+  if (start.getTime() >= end.getTime()) return null
+
+  return {
+    from: Temporal.Instant.fromEpochMilliseconds(start.getTime()).toZonedDateTimeISO(tz)
+  , to: Temporal.Instant.fromEpochMilliseconds(end.getTime()).toZonedDateTimeISO(tz)
+  }
+}

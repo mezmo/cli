@@ -20,6 +20,17 @@ debug('%o', {
   from: DEFAULT_FROM.epochMilliseconds
 , to: DEFAULT_TO.epochMilliseconds
 })
+
+// Returns epoch milliseconds for a user supplied time, or null when it is not a valid time.
+// toDateTime returns null for unparseable strings, and throws a RangeError for
+// out-of-range numeric timestamps (e.g. 1e20), so both cases are handled here.
+function toEpoch(value: string): number | null {
+  try {
+    return date.toDateTime(value)?.epochMilliseconds ?? null
+  } catch {
+    return null
+  }
+}
 const search = new MZMCommand()
   .name('search')
   .usage('[query] [options]')
@@ -27,7 +38,7 @@ const search = new MZMCommand()
   .type('format', OutputFormat)
   .description([
     'Perform paginated search queries over indexed historical data.'
-  , 'If the --to and --from flags are omitted the last 2 hours will be searched.'
+  , 'If the --timeframe, --to and --from flags are omitted the last 2 hours will be searched.'
   ].join(EOL))
   .example(
     'Start new paginated search query using unix timestamps:'
@@ -36,6 +47,10 @@ const search = new MZMCommand()
   .example(
     'Start new paginated using natural language time frames:'
   , 'mzm log search --from "last wednesday" --to "now" --with-view'
+  )
+  .example(
+    'Start new paginated search using a natural language time range:'
+  , 'mzm log search --timeframe "yesterday from 3pm to 5pm" pod:widget-server'
   )
   .example(
     'Start new paginated with a view:'
@@ -79,6 +94,10 @@ const search = new MZMCommand()
   .option('--all', 'Automatically scroll through all pages until search results are exhausted')
   .option('--from <from:string>', 'Unix timestamp of beginning of search timeframe.')
   .option('--to <to:string>', 'Unix timestamp of end of search timeframe.')
+  .option(
+    '--timeframe <timeframe:string>'
+  , 'Natural language time range to search (e.g. "last 3 hours", "yesterday from 3pm to 5pm"). Takes precedence over --from and --to.'
+  )
   .group('Formatting Options')
   .option('-o, --output [format:format]', 'Print the output in a specific format', {default: 'pretty'})
   .action(async function(options: any, query?: string) {
@@ -88,11 +107,23 @@ const search = new MZMCommand()
     params.prefer = options.prefer;
 
     if (options.limit) params.size = options.limit
-    if (options.from) params.from = date.toDateTime(options.from).epochMilliseconds
-    else params.from = DEFAULT_FROM.epochMilliseconds
 
-    if (options.to) params.to = date.toDateTime(options.to).epochMilliseconds
-    else params.to = DEFAULT_TO.epochMilliseconds
+    if (options.timeframe) {
+      // --timeframe takes precedence over --from / --to
+      if (options.from || options.to) debug('--timeframe provided, ignoring --from and --to')
+      const range = date.parseRange(options.timeframe)
+      if (!range) return log.error('valid time required')
+      params.from = range.from.epochMilliseconds
+      params.to = range.to.epochMilliseconds
+    } else {
+      const from = options.from ? toEpoch(options.from) : DEFAULT_FROM.epochMilliseconds
+      if (from === null) return log.error('valid time required')
+      params.from = from
+
+      const to = options.to ? toEpoch(options.to) : DEFAULT_TO.epochMilliseconds
+      if (to === null) return log.error('valid time required')
+      params.to = to
+    }
 
     if (options.withView) {
       try {

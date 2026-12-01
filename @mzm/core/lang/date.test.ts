@@ -1,5 +1,5 @@
 import {assertEquals, assertExists} from '@std/assert'
-import {age, parse, toDateTime} from './date.ts'
+import {age, parse, parseRange, toDateTime} from './date.ts'
 
 // Test the age function
 Deno.test({
@@ -658,3 +658,65 @@ Deno.test({
   }
 })
 
+
+// Test the parseRange function
+const REF = new Date('2026-11-30T12:00:00Z')
+const HOUR = 60 * 60 * 1000
+
+Deno.test({
+  name: 'parseRange - returns null for invalid input',
+  fn: () => {
+    assertEquals(parseRange('banana', 'UTC', REF), null)
+    assertEquals(parseRange('', 'UTC', REF), null)
+    assertEquals(parseRange(undefined as any, 'UTC', REF), null)
+  }
+})
+
+Deno.test({
+  name: 'parseRange - parses an explicit range',
+  fn: () => {
+    const range = parseRange('2 hours ago to 1 hour ago', 'UTC', REF)
+    assertExists(range)
+    assertEquals(range.from.epochMilliseconds, REF.getTime() - 2 * HOUR)
+    assertEquals(range.to.epochMilliseconds, REF.getTime() - HOUR)
+    assertEquals(range.from.timeZoneId, 'UTC')
+  }
+})
+
+Deno.test({
+  name: 'parseRange - single point in time ends at the reference date',
+  fn: () => {
+    const range = parseRange('last 3 hours', 'UTC', REF)
+    assertExists(range)
+    assertEquals(range.from.epochMilliseconds, REF.getTime() - 3 * HOUR)
+    assertEquals(range.to.epochMilliseconds, REF.getTime())
+  }
+})
+
+Deno.test({
+  name: 'parseRange - "between X and Y" uses both points',
+  fn: () => {
+    const range = parseRange('between 3 hours ago and 1 hour ago', 'UTC', REF)
+    assertExists(range)
+    assertEquals(range.from.epochMilliseconds, REF.getTime() - 3 * HOUR)
+    assertEquals(range.to.epochMilliseconds, REF.getTime() - HOUR)
+  }
+})
+
+Deno.test({
+  name: 'parseRange - returns null when start is not before end',
+  fn: () => {
+    // a future point in time would produce a range that ends before it starts
+    assertEquals(parseRange('tomorrow', 'UTC', REF), null)
+  }
+})
+
+Deno.test({
+  name: 'parseRange - normalizes a reversed explicit range',
+  fn: () => {
+    const range = parseRange('1 hour ago to 2 hours ago', 'UTC', REF)
+    assertExists(range)
+    assertEquals(range.from.epochMilliseconds, REF.getTime() - 2 * HOUR)
+    assertEquals(range.to.epochMilliseconds, REF.getTime() - HOUR)
+  }
+})
