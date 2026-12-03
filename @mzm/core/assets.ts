@@ -1,6 +1,11 @@
 import {colors} from './mod.ts'
-const bold = colors.bold
-const ascii_logo = [
+/**
+ * Builds the ascii logo. Formatting happens on each call so it honors the current color setting
+ * @returns the colorized logo
+ */
+export function logo(): string {
+  const bold = colors.bold
+  return [
        bold(colors.yellow('                                                                ,,,,,           '))
 ,      bold(colors.yellow('                                                               ,,,,,,,          '))
 ,      bold(colors.yellow('                                                              ,,,,,,,,,         '))
@@ -24,8 +29,5 @@ const ascii_logo = [
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
-].join('\n')
-
-export function logo() {
-  return ascii_logo
+  ].join('\n')
 }

@@ -39,6 +39,10 @@ const upgrade = new GithubReleasesUpgradeCommand({
   })
 })
 if (import.meta.main) {
+  // https://no-color.org
+  if (!process.stdout.isTTY) {
+    colors.setColorEnabled(false)
+  }
   const previous_version: string | null = await storage.getOne('upgrade.cleanup.file') as string | null
   if (previous_version) {
     debug('previous version cleanup: %s', previous_version)

@@ -47,6 +47,7 @@ beforeAll(() => {
       , headers: Object.fromEntries(request.headers)
       })
 
+      if (location.pathname === '/ws/denied') return new Response('unauthorized', {status: 401})
       if (srv.upgrade(request, {data: {pathname: location.pathname}})) return
       return new Response('expected a web socket', {status: 400})
     }
@@ -159,5 +160,30 @@ test('Socket - close', async () => {
 
   assertEquals(reconnects, 0, 'pending reconnect is cancelled')
   assertEquals(connections.length, 1, 'no further connections are made')
+  assertEquals(socket.ws, null, 'underlying web socket is released')
+})
+
+test('Socket - does not reconnect when the server rejects the connection', async () => {
+  const socket = new Socket(url('/ws/denied'), {q: ''}, new Headers(), false, [WebsocketProtocol.JSON])
+  socket.reconnect_delay = 10
+
+  let reconnects = 0
+  let closes = 0
+  socket.addEventListener('reconnecting', () => {
+    reconnects++
+  })
+  socket.addEventListener('close', () => {
+    closes++
+  })
+
+  const rejected = once(socket, 'rejected')
+  socket.open()
+  const event = await rejected
+  await sleep(socket.reconnect_delay * 5)
+
+  assertEquals(event.detail.status, 401, 'status of the refused upgrade is passed along')
+  assertEquals(reconnects, 0, 'no reconnect is attempted')
+  assertEquals(closes, 0, 'no close event is reported')
+  assertEquals(connections.length, 1, 'a single connection is made')
   assertEquals(socket.ws, null, 'underlying web socket is released')
 })

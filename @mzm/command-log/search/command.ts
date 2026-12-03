@@ -2,7 +2,7 @@
 //TODO(esatterwhite): move views functions to core/resource
 import {EOL} from 'node:os'
 import {debuglog} from 'node:util'
-import {MZMCommand, EnumType, pprint} from '@mzm/core'
+import {MZMCommand, EnumType, ValidationError, pprint} from '@mzm/core'
 import {toArray, date} from '@mzm/core/lang'
 import {client} from '@mzm/core/resource'
 import {WINDOWS} from '@mzm/core/platform'
@@ -18,6 +18,19 @@ debug('%o', {
   from: DEFAULT_FROM.epochMilliseconds
 , to: DEFAULT_TO.epochMilliseconds
 })
+/**
+ * Converts a user supplied date/time option value to epoch milliseconds
+ * @param {string} value The raw option value
+ * @param {string} flag The name of the option the value was passed to
+ * @returns {number} Epoch milliseconds
+ * @throws {ValidationError} If the value cannot be parsed as a date/time
+ */
+function toEpoch(value: string, flag: string): number {
+  const datetime = date.toDateTime(value)
+  if (!datetime) throw new ValidationError(`Please enter a valid date/time for --${flag}: "${value}"`)
+  return datetime.epochMilliseconds
+}
+
 const search = new MZMCommand()
   .name('search')
   .usage('[query] [options]')
@@ -86,11 +99,8 @@ const search = new MZMCommand()
     params.prefer = options.prefer;
 
     if (options.limit) params.size = options.limit
-    if (options.from) params.from = date.toDateTime(options.from).epochMilliseconds
-    else params.from = DEFAULT_FROM.epochMilliseconds
-
-    if (options.to) params.to = date.toDateTime(options.to).epochMilliseconds
-    else params.to = DEFAULT_TO.epochMilliseconds
+    params.from = options.from ? toEpoch(options.from, 'from') : DEFAULT_FROM.epochMilliseconds
+    params.to = options.to ? toEpoch(options.to, 'to') : DEFAULT_TO.epochMilliseconds
 
     if (options.withView) {
       try {
