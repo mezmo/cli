@@ -1,5 +1,12 @@
 ## Changelog
 
+## [3.0.1](https://github.com/mezmo/cli/compare/v3.0.0...v3.0.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* quality of life improvements (#49) [6790f59](https://github.com/mezmo/cli/commit/6790f59a8aacbc371a2c14fbe2543546fc7ac8f8) - GitHub, closes: [#49](https://github.com/mezmo/cli/issues/49)
+
 # [3.0.0](https://github.com/mezmo/cli/compare/v2.1.0...v3.0.0) (2026-12-01)
 
 
