@@ -1,1 +1,1 @@
-export {default as storage, sql, sqlite} from './storage.ts'
+export {default as storage, sql, sqlite, config_dir} from './storage.ts'

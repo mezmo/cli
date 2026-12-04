@@ -1,0 +1,15 @@
+{
+  "name": "@mzm/command-onboard",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": "./mod.ts",
+  "license": "MIT",
+  "dependencies": {
+    "@mzm/config": "workspace:*",
+    "@mzm/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@std/assert": "npm:@jsr/std__assert@^1.0.15"
+  }
+}
