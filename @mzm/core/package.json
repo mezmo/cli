@@ -15,7 +15,9 @@
     "./platform": "./platform.ts",
     "./remote": "./remote.ts",
     "./update": "./update/mod.ts",
-    "./update/providers": "./update/providers/mod.ts"
+    "./update/download": "./update/download.ts",
+    "./update/providers": "./update/providers/mod.ts",
+    "./test/fixtures/onboard-fixture": "./test/fixtures/onboard-fixture.ts"
   },
   "dependencies": {
     "@anitrend/request-client": "npm:@jsr/anitrend__request-client@^0.1.5",

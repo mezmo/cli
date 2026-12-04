@@ -1,4 +1,5 @@
 import {colors} from './mod.ts'
+import * as os from 'node:os'
 /**
  * Builds the ascii logo. Formatting happens on each call so it honors the current color setting
  * @returns the colorized logo
@@ -29,5 +30,5 @@ export function logo(): string {
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
 , bold('@@@@@@@@@             @@@@@@@@@             @@@@@@@@                            ')
-  ].join('\n')
+  ].join(os.EOL)
 }

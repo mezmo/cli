@@ -4,6 +4,7 @@ import {CompletionsCommand, MZMCommand, Table, Cell, colors} from '@mzm/core'
 import {info} from '@mzm/core/release'
 import {LogCommand} from '@mzm/command-log'
 import {ConfigCommand} from '@mzm/command-config'
+import {OnboardCommand} from '@mzm/command-onboard'
 import GetCommand from '@mzm/command-get'
 import CreateCommand from '@mzm/command-create'
 import DeleteCommand from '@mzm/command-delete'
@@ -91,6 +92,7 @@ if (import.meta.main) {
     .command('edit', EditCommand)
     .command('get', GetCommand)
     .command('log', LogCommand)
+    .command('onboard', OnboardCommand)
     .command('set', SetCommand)
     .command('upgrade', upgrade)
     .command('version', VersionCommand)
