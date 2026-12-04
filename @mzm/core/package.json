@@ -15,6 +15,7 @@
     "./platform": "./platform.ts",
     "./remote": "./remote.ts",
     "./update": "./update/mod.ts",
+    "./update/download": "./update/download.ts",
     "./update/providers": "./update/providers/mod.ts"
   },
   "dependencies": {
