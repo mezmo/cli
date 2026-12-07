@@ -39,6 +39,9 @@ export class Socket extends EventTarget {
   headers: Headers
   reconnect_timer: ReturnType<typeof setTimeout> | undefined
   reconnect_delay: number = 2000
+  max_reconnect_delay: number = 30000
+  reconnect_attempts: number = 0
+  max_reconnect_attempts: number = 10
   json: boolean = false
   constructor(
     url: string,
@@ -90,14 +93,28 @@ export class Socket extends EventTarget {
       this.connected = false
     }
 
+    if (this.reconnect_attempts >= this.max_reconnect_attempts) {
+      console.error('max reconnect attempts (%d) reached, closing connection', this.max_reconnect_attempts)
+      this.close()
+      this.dispatchEvent(new Event('reconnect_failed'))
+      return
+    }
+
+    this.reconnect_attempts += 1
+    const delay = Math.min(
+      this.reconnect_delay * Math.pow(2, this.reconnect_attempts - 1),
+      this.max_reconnect_delay,
+    )
+
     this.reconnect_timer = setTimeout(() => {
       if (this.controller.signal.aborted) return
       this.dispatchEvent(new Event('reconnecting'))
       this.open()
-    }, this.reconnect_delay)
+    }, delay)
   }
   private onOpen() {
     this.connected = true
+    this.reconnect_attempts = 0
     this.dispatchEvent(new Event('open'))
   }
   private onClose(evt: CloseEvent) {
@@ -116,7 +133,7 @@ export class Socket extends EventTarget {
       return
     }
 
-    console.error('error: %s reconnecting', message)
+    console.error('connection error (%s), scheduling reconnect attempt %d/%d', message || 'lost connection', this.reconnect_attempts + 1, this.max_reconnect_attempts)
     this.reconnect()
   }
   private onMessage(evt: MessageEvent) {
