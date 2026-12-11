@@ -31,6 +31,7 @@ Manage logs, views, configurations, and leverage AI-powered assistance directly 
 | `mzm edit` | Edit existing resources |
 | `mzm get` | Retrieve and display resources |
 | `mzm log` | Interact with log data |
+| `mzm onboard` | Install the Mezmo Governance plugins for your coding agents |
 | `mzm set` | Set the active value of a resource, such as the active account |
 | `mzm upgrade` | Upgrade the CLI to the latest version |
 | `mzm version` | Display version information |
@@ -40,6 +41,14 @@ Manage logs, views, configurations, and leverage AI-powered assistance directly 
 #### Log Commands
 - `mzm log search` - Search through historical logs with pagination
 - `mzm log tail` - Stream logs in real-time
+
+#### Onboard Commands
+Install the [Mezmo agent plugins](https://github.com/mezmo/agent-plugins) for coding agents such as Claude Code, Codex and Cursor. Needs Python 3.9 or later. mzm keeps a copy of the plugins and hands off to its `mezmo-governance` program; it never stores your Mezmo Governance token. After an install, run `/mezmo:setup governance` in Claude Code, or export `MEZMO_GOVERNANCE_URL` and `MEZMO_GOVERNANCE_TOKEN` in the shell that starts the agent.
+- `mzm onboard list` - The supported agents, whether each is on your `PATH`, and whether the plugin is installed for it
+- `mzm onboard install [agent...] [--all] [--dry-run]` - Install the plugin for one or more agents
+- `mzm onboard uninstall [agent...] [--all] [--dry-run]` - Remove the plugin from one or more agents
+- `mzm onboard doctor [agent...] [--probe]` - Check the settings, Mezmo, and each agent's plugin
+- `mzm onboard update` - Download the latest plugins and install them again for every agent they are installed for
 
 #### Get Commands
 - `mzm get account [id]` - Display account information. The active account is marked in the `ACTIVE` column
@@ -99,6 +108,7 @@ The Mezmo CLI requires the following system permissions and access:
 | **Read/Write/Delete** | System temp directory | Temporary files for editing operations |
 | **Read** | User-specified paths | Reading resource definition files |
 | **Create Directory** | `~/.config/mezmo/` | Initial configuration setup |
+| **Read/Write/Delete** | `~/.config/mezmo/onboard/` | Copies of the Mezmo agent plugins (`mzm onboard`) |
 
 #### Network Access
 
@@ -111,10 +121,12 @@ The CLI requires HTTPS access to the following Mezmo API endpoints:
 - **Stream Host**: `https://tail.mezmo.com` (configurable)
   - Real-time log streaming via WebSocket
   - Log search and retrieval
+- **GitHub**: `https://api.github.com` and `https://codeload.github.com`
+  - Finding and downloading the Mezmo agent plugins (`mzm onboard`)
 
 #### Process Permissions
 
-- **Subprocess Spawning**: Required for launching external text editors (`$EDITOR`)
+- **Subprocess Spawning**: Required for launching external text editors (`$EDITOR`), and Python for `mzm onboard`
 - **Standard I/O**: Access to stdin, stdout, and stderr for command interaction
 
 #### Security Considerations

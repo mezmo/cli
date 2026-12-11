@@ -9,6 +9,7 @@
  */
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
+import * as os from 'node:os'
 
 type Target = {
   // the platform to compile for. The machine doing the build when omitted
@@ -43,7 +44,7 @@ function usage(): string {
       return `  ${name}`
     })
   , '  all'
-  ].join('\n')
+  ].join(os.EOL)
 }
 
 // The command must behave the same way no matter where it is run from.

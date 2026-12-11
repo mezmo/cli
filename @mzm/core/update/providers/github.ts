@@ -24,6 +24,133 @@ import {
 
 const debug = debuglog('core:command:upgrade:provider')
 const DEFAULT_DOWNLOAD_TIMEOUT = 1000 * 60 * 5
+const DEFAULT_COMMIT_TIMEOUT = 1000 * 60 * 2
+const COMMIT_EXP = /^[0-9a-f]{40}$/
+
+/** base url of the github api */
+export const GITHUB_API = 'https://api.github.com'
+/** base url archives of a commit are downloaded from */
+export const GITHUB_ARCHIVE = 'https://codeload.github.com'
+
+/** A branch of a github repository, and where to reach github */
+export type GithubSource = {
+  /** base url of the github api */
+  api: string
+  /** base url archives of a commit are downloaded from */
+, archive: string
+  /** owner/name of the repository */
+, repository: string
+  /** the branch followed for new versions */
+, ref: string
+}
+
+function unreachable(what: string, reason: unknown): CommunicationError {
+  return new CommunicationError(0, `Unable to reach GitHub to ${what}`, {
+    cause: {
+      code: 'ECOMM'
+    , help: 'Check your network connection, then try again'
+    , reason: reason
+    }
+  })
+}
+
+/**
+ * Determines if a value is a full commit hash
+ * @param value - the value to check
+ */
+export function isCommit(value: string): boolean {
+  return COMMIT_EXP.test(value)
+}
+
+/**
+ * The first 7 characters of a commit, as git shows it
+ * @param commit - a full commit hash
+ */
+export function shortCommit(commit: string): string {
+  return commit.slice(0, 7)
+}
+
+/**
+ * Asks GitHub for the commit a branch is on
+ * @param source - the repository and branch to look at
+ * @param timeout - number of milliseconds to wait for an answer
+ * @returns the full commit hash
+ * @throws {CommunicationError} when GitHub cannot be reached or does not answer with a commit
+ */
+export async function latestCommit(
+  source: GithubSource
+, timeout: number = DEFAULT_COMMIT_TIMEOUT
+): Promise<string> {
+  const url = new URL(`/repos/${source.repository}/commits/${encodeURIComponent(source.ref)}`, source.api)
+  debug('looking up %s', url.href)
+
+  let response: Response
+  try {
+    response = await fetch(url, {
+      headers: {accept: 'application/vnd.github.sha'}
+    , signal: AbortSignal.timeout(timeout)
+    })
+  } catch (err) {
+    throw unreachable(`look for a new version of ${source.repository}`, err)
+  }
+
+  const body = (await response.text()).trim()
+  if (response.status === 200 && isCommit(body)) return body
+
+  debug('unexpected answer %d %s', response.status, body.slice(0, 200))
+  const limited = response.status === 403 || response.status === 429
+  throw new CommunicationError(
+    response.status
+  , `GitHub answered ${response.status} when asked for the latest commit of ${source.repository}`
+  , {
+      cause: {
+        code: 'ECOMM'
+      , help: limited
+          ? 'GitHub limits how often it can be asked without signing in. Wait a few minutes, then try again'
+          : `Check that https://github.com/${source.repository} can be opened, then try again`
+      }
+    }
+  )
+}
+
+/**
+ * Downloads the files of a repository as they were at a commit and unpacks them into a folder
+ * @param source - the repository to download
+ * @param commit - the full commit hash to download
+ * @param dir - folder to download and unpack into. It should be empty
+ * @param timeout - number of milliseconds allowed for the download
+ * @returns the folder holding the files of the repository, inside of dir
+ * @throws {TypeError} when commit is not a full commit hash
+ * @throws {CommunicationError} when the archive cannot be downloaded
+ */
+export async function fetchCommit(
+  source: GithubSource
+, commit: string
+, dir: string
+, timeout: number = DEFAULT_COMMIT_TIMEOUT
+): Promise<string> {
+  if (!isCommit(commit)) throw new TypeError(`not a commit: ${commit}`)
+
+  const archive = path.join(dir, 'archive.tar.gz')
+  const url = new URL(`/${source.repository}/tar.gz/${commit}`, source.archive)
+  debug('downloading %s', url.href)
+  try {
+    await download(url.href, archive, timeout)
+  } catch (err) {
+    if (err instanceof CommunicationError) throw err
+    throw unreachable(`download ${source.repository}`, err)
+  }
+
+  const unpacked = path.join(dir, 'files')
+  const bytes = await Bun.file(archive).bytes()
+  const tarball = new Bun.Archive(bytes)
+  await tarball.extract(unpacked)
+  await fs.rm(archive, {force: true})
+
+  // github puts everything under a single <repository>-<commit> folder
+  const entries = await fs.readdir(unpacked)
+  return entries.length === 1 ? path.join(unpacked, entries[0] as string) : unpacked
+}
 
 type AssetMap = {
   [OS_NAME in OS]?: {
@@ -126,7 +253,7 @@ export default class GithubReleaseProvider extends Provider {
     this.onComplete = options?.onComplete || noopComplete
     this.onError = options?.onError || noopError
     this.client = createClient({
-      baseURL: `https://api.github.com/`
+      baseURL: `${GITHUB_API}/`
     , timeout: 1000 * 60 * 10
     , responseType: 'json'
     })
@@ -172,7 +299,7 @@ export default class GithubReleaseProvider extends Provider {
         `The provided version ${colors.bold(colors.red(target))} is not found.`
        , `${colors.cyan('Visit')} ${repository_url} for available releases or run again `
             + `with ${colors.yellow('-l')} or ${colors.yellow('--list-versions')}.`
-      ].join('\n'))
+      ].join())
     }
 
     // already running the latest

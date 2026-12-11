@@ -39,4 +39,4 @@ process.on('exit', () => {
 })
 
 export default store
-export {sql, db as sqlite}
+export {sql, db as sqlite, config_dir}

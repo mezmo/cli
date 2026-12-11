@@ -12,6 +12,7 @@
         "@mzm/command-edit": "workspace:*",
         "@mzm/command-get": "workspace:*",
         "@mzm/command-log": "workspace:*",
+        "@mzm/command-onboard": "workspace:*",
         "@mzm/command-set": "workspace:*",
         "@mzm/command-upgrade": "workspace:*",
         "@mzm/command-version": "workspace:*",
@@ -80,6 +81,17 @@
       "dependencies": {
         "@mzm/config": "workspace:*",
         "@mzm/core": "workspace:*",
+        "@std/assert": "npm:@jsr/std__assert@^1.0.15",
+      },
+    },
+    "@mzm/command-onboard": {
+      "name": "@mzm/command-onboard",
+      "version": "0.1.0",
+      "dependencies": {
+        "@mzm/config": "workspace:*",
+        "@mzm/core": "workspace:*",
+      },
+      "devDependencies": {
         "@std/assert": "npm:@jsr/std__assert@^1.0.15",
       },
     },
@@ -246,6 +258,8 @@
     "@mzm/command-get": ["@mzm/command-get@workspace:@mzm/command-get"],
 
     "@mzm/command-log": ["@mzm/command-log@workspace:@mzm/command-log"],
+
+    "@mzm/command-onboard": ["@mzm/command-onboard@workspace:@mzm/command-onboard"],
 
     "@mzm/command-set": ["@mzm/command-set@workspace:@mzm/command-set"],
 
