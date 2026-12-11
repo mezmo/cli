@@ -1,6 +1,6 @@
 {
   "name": "@mezmo/cli",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "scripts": {
     "version": "cat package.json | awk '/\"version\"/ {gsub(/[\",]/,\"\"); print $2; exit}'",
     "local": "bun --env-file=env/local.env main.ts",

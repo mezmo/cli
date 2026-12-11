@@ -1,5 +1,12 @@
 ## Changelog
 
+# [3.1.0](https://github.com/mezmo/cli/compare/v3.0.1...v3.1.0) (2026-12-11)
+
+
+### Features
+
+* **commands**: adding onboard agent command (#51) [f512060](https://github.com/mezmo/cli/commit/f512060816c397f2c4572dfd8df06037eab09e9f) - GitHub, closes: [#51](https://github.com/mezmo/cli/issues/51)
+
 ## [3.0.1](https://github.com/mezmo/cli/compare/v3.0.0...v3.0.1) (2026-12-03)
 
 
