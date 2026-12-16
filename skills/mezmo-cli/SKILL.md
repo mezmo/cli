@@ -1,6 +1,6 @@
 ---
 name: mezmo-cli
-description: Investigates Mezmo logs, streams live Mezmo data, inspects accounts, views, and categories, manages view/category resources, uses the Mezmo assistant, and installs the Mezmo Governance plugins for coding agents via the mzm CLI. Use when the user wants Mezmo platform work done from the terminal.
+description: Investigates Mezmo logs, streams live Mezmo data, inspects accounts, views, and categories, manages view/category resources, uses the Mezmo assistant, connects AI agents to the Mezmo MCP server, and installs the Mezmo Governance plugins for coding agents via the mzm CLI. Use when the user wants Mezmo platform work done from the terminal.
 ---
 
 # Mezmo CLI
@@ -39,6 +39,9 @@ mzm ask "How do I filter logs by timestamp?"
 mzm onboard list
 mzm onboard install claude-code --dry-run
 mzm onboard doctor
+
+# connect Claude Code to the Mezmo MCP server
+claude mcp add mezmo -- mzm mcp serve
 ```
 
 ## Working Style
@@ -52,6 +55,7 @@ mzm onboard doctor
 4. Use saved views for repeat investigations instead of retyping the same filters.
 5. Use `mzm ask` when the user wants Mezmo product guidance or wants to continue an existing Mezmo assistant thread with `mzm ask --continue`.
 6. `mzm onboard install` and `uninstall` change settings files for the user's coding agents. Run them with `--dry-run` first and confirm with the user before applying.
+7. `mzm mcp serve` is started by the agent that uses it; do not run it in your own shell. Confirm with the user before adding it to an agent's MCP configuration, and keep access keys out of config files.
 
 ## Reference Files
 
@@ -59,3 +63,4 @@ mzm onboard doctor
 - Read [references/logs.md](references/logs.md) for log search, tailing, saved views, and pagination.
 - Read [references/resources.md](references/resources.md) for view/category lookup and safe CRUD workflows.
 - Read [references/onboard.md](references/onboard.md) for installing, checking, and updating the Mezmo AI Agent plugins for coding agents.
+- Read [references/mcp.md](references/mcp.md) for connecting coding agents and editors to the Mezmo MCP server with `mzm mcp serve`.

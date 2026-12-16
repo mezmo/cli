@@ -31,6 +31,7 @@ Manage logs, views, configurations, and leverage AI-powered assistance directly 
 | `mzm edit` | Edit existing resources |
 | `mzm get` | Retrieve and display resources |
 | `mzm log` | Interact with log data |
+| `mzm mcp` | Connect AI agents and editors to the Mezmo MCP server |
 | `mzm onboard` | Install the Mezmo Governance plugins for your coding agents |
 | `mzm set` | Set the active value of a resource, such as the active account |
 | `mzm upgrade` | Upgrade the CLI to the latest version |
@@ -41,6 +42,11 @@ Manage logs, views, configurations, and leverage AI-powered assistance directly 
 #### Log Commands
 - `mzm log search` - Search through historical logs with pagination
 - `mzm log tail` - Stream logs in real-time
+
+#### MCP Commands
+Run a local MCP server that proxies to the [Mezmo MCP server](https://docs.mezmo.com/docs/mezmo-mcp), authenticated with your access key. Agents need no Node.js or `mcp-remote`, and the key stays out of their config files. See [doc/commands/mcp.md](doc/commands/mcp.md).
+- `mzm mcp serve` - Serve over stdio, for agents that start MCP servers themselves
+- `mzm mcp serve --transport http [--port 9393]` - Serve `http://127.0.0.1:9393/mcp` for clients that connect over HTTP
 
 #### Onboard Commands
 Install the [Mezmo agent plugins](https://github.com/mezmo/agent-plugins) for coding agents such as Claude Code, Codex and Cursor. Needs Python 3.9 or later. mzm keeps a copy of the plugins and hands off to its `mezmo-governance` program; it never stores your Mezmo Governance token. After an install, run `/mezmo:setup governance` in Claude Code, or export `MEZMO_GOVERNANCE_URL` and `MEZMO_GOVERNANCE_TOKEN` in the shell that starts the agent.
@@ -121,6 +127,8 @@ The CLI requires HTTPS access to the following Mezmo API endpoints:
 - **Stream Host**: `https://tail.mezmo.com` (configurable)
   - Real-time log streaming via WebSocket
   - Log search and retrieval
+- **MCP Host**: `https://mcp.mezmo.com/mcp` (configurable as `core.host.mcp`)
+  - Proxied MCP requests (`mzm mcp serve`)
 - **GitHub**: `https://api.github.com` and `https://codeload.github.com`
   - Finding and downloading the Mezmo agent plugins (`mzm onboard`)
 
@@ -128,6 +136,7 @@ The CLI requires HTTPS access to the following Mezmo API endpoints:
 
 - **Subprocess Spawning**: Required for launching external text editors (`$EDITOR`), and Python for `mzm onboard`
 - **Standard I/O**: Access to stdin, stdout, and stderr for command interaction
+- **Local Port**: `mzm mcp serve --transport http` listens on `127.0.0.1` only (port 9393 by default)
 
 #### Security Considerations
 
