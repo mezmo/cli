@@ -3,6 +3,7 @@ import {debuglog, format} from 'node:util'
 import {CompletionsCommand, MZMCommand, Table, Cell, colors} from '@mzm/core'
 import {info} from '@mzm/core/release'
 import {LogCommand} from '@mzm/command-log'
+import {McpCommand} from '@mzm/command-mcp'
 import {ConfigCommand} from '@mzm/command-config'
 import {OnboardCommand} from '@mzm/command-onboard'
 import GetCommand from '@mzm/command-get'
@@ -92,6 +93,7 @@ if (import.meta.main) {
     .command('edit', EditCommand)
     .command('get', GetCommand)
     .command('log', LogCommand)
+    .command('mcp', McpCommand)
     .command('onboard', OnboardCommand)
     .command('set', SetCommand)
     .command('upgrade', upgrade)

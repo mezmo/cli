@@ -38,9 +38,11 @@ export async function activeAccount(): Promise<string | null> {
 
 /**
  * Returns the account requests should be delegated to. Only enterprise access keys are delegated
+ *
+ * @param key The access key requests are made with. Defaults to `MZM_ACCESS_KEY`
  */
-export async function delegateAccount(): Promise<string | null> {
-  if (!isEnterpriseKey()) {
+export async function delegateAccount(key: string = ACCESS_KEY): Promise<string | null> {
+  if (!isEnterpriseKey(key)) {
     if (process.env.MZM_ACCOUNT_ID) throw InputError.from(
       `${colors.magenta('--account')} and ${colors.magenta('MZM_ACCOUNT_ID')} can only be used with an enterprise`
       + ' access key. The active account is determined by the access key in use'
