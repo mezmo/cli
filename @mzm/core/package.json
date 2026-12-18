@@ -6,6 +6,7 @@
   "exports": {
     ".": "./mod.ts",
     "./assets": "./assets.ts",
+    "./auth": "./auth/mod.ts",
     "./release": "./release.ts",
     "./lang": "./lang/mod.ts",
     "./resource": "./resource/mod.ts",
@@ -17,6 +18,7 @@
     "./update": "./update/mod.ts",
     "./update/download": "./update/download.ts",
     "./update/providers": "./update/providers/mod.ts",
+    "./test/fixtures/auth-server": "./test/fixtures/auth-server.ts",
     "./test/fixtures/onboard-fixture": "./test/fixtures/onboard-fixture.ts"
   },
   "dependencies": {

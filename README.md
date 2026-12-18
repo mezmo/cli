@@ -61,6 +61,11 @@ Install the [Mezmo agent plugins](https://github.com/mezmo/agent-plugins) for co
 #### Set Commands
 - `mzm set account [id | name]` - Select the active account of an enterprise by id or company name. Names do not need to be exact, and you choose when more than one account matches. Without an argument, choose from all of the accounts of the enterprise. Enterprise access keys only
 
+#### Auth Commands
+- `mzm auth login` - Sign in to Mezmo through the browser
+- `mzm auth status` - Show how commands authenticate, and who is signed in
+- `mzm auth logout` - Sign out
+
 #### Config Commands
 - `mzm config get <key>` - Display configuration values
 - `mzm config set <key> <value>` - Set configuration values
@@ -90,7 +95,9 @@ The Mezmo CLI uses the following environment variables:
 
 | Variable | Required | Description | Default |
 |----------|----------|-------------|---------|
-| `MZM_ACCESS_KEY` | **Yes** | Authentication key for accessing the Mezmo platform API. This is required for all API operations. | None |
+| `MZM_ACCESS_KEY` | No | Access key for the Mezmo platform API. Used instead of the sign in from `mzm auth login` when it is set. One of the two is required for all API operations | None |
+| `MZM_AUTH_HOST` | No | Host `mzm auth login` signs in with. Overrides the `core.host.auth` setting, and is overridden by `--host` | `https://id.mezmo.com` |
+| `MZM_AUTH_STORAGE` | No | Set to `file` to keep the sign in out of the system keychain | None |
 | `MZM_ACCOUNT_ID` | No | Account to run commands as. Enterprise access keys only. Overrides the account selected with `mzm set account`, and is overridden by `--account` | None |
 | `EDITOR` | No | Specifies the text editor to use when editing resources with `mzm edit` command | `vi` (Unix/Linux/macOS) or `notepad.exe` (Windows) |
 
@@ -107,6 +114,7 @@ The Mezmo CLI requires the following system permissions and access:
 | **Read/Write** | `~/.config/mezmo/mzm.cfg` | Store CLI configuration and local data |
 | **Read/Write/Delete** | System temp directory | Temporary files for editing operations |
 | **Read** | User-specified paths | Reading resource definition files |
+| **Read/Write/Delete** | System keychain, or `~/.config/mezmo/session.json` when there is none | The sign in from `mzm auth login` |
 | **Create Directory** | `~/.config/mezmo/` | Initial configuration setup |
 | **Read/Write/Delete** | `~/.config/mezmo/onboard/` | Copies of the Mezmo agent plugins (`mzm onboard`) |
 
@@ -121,17 +129,20 @@ The CLI requires HTTPS access to the following Mezmo API endpoints:
 - **Stream Host**: `https://tail.mezmo.com` (configurable)
   - Real-time log streaming via WebSocket
   - Log search and retrieval
+- **Sign in Host**: `https://id.mezmo.com` (configurable)
+  - Signing in, and renewing the sign in (`mzm auth`)
 - **GitHub**: `https://api.github.com` and `https://codeload.github.com`
   - Finding and downloading the Mezmo agent plugins (`mzm onboard`)
 
 #### Process Permissions
 
-- **Subprocess Spawning**: Required for launching external text editors (`$EDITOR`), and Python for `mzm onboard`
+- **Subprocess Spawning**: Required for launching external text editors (`$EDITOR`), your browser for `mzm auth login`, and Python for `mzm onboard`
+- **Local Port**: `mzm auth login` listens on a random port of `127.0.0.1` until the sign in finishes
 - **Standard I/O**: Access to stdin, stdout, and stderr for command interaction
 
 #### Security Considerations
 
-- All API communications require authentication via `MZM_ACCESS_KEY`
+- All API communications require authentication via `mzm auth login` or `MZM_ACCESS_KEY`
 - The CLI uses Token Bearer authentication for API requests
 - Network timeouts: 3 seconds for standard API calls, 10 minutes for AI operations
 - No elevated system privileges (sudo/admin) required for normal operation
@@ -235,7 +246,22 @@ bun run local <command> [options]
 
 **Set up Authentication**:
 
-The Mezmo CLI requires a Mezmo platform access key to authenticate API requests. You must set the `MZM_ACCESS_KEY` environment variable with your access key.
+Sign in through your browser:
+
+```bash
+mzm auth login
+
+# see who is signed in
+mzm auth status
+
+# sign out
+mzm auth logout
+```
+
+You choose the account to use while signing in. See [mzm auth](doc/commands/auth.md) for details.
+
+In scripts, CI, and on machines without a browser, set the `MZM_ACCESS_KEY` environment variable to a Mezmo platform
+access key. It is used instead of the sign in when both are available.
 
 ```bash
 # Set the access key for your current session
@@ -290,7 +316,7 @@ If there is no active account, commands fail and suggest how to choose one.
 In scripts and CI, set `MZM_ACCOUNT_ID` or pass `--account`.
 
 Switching accounts is reserved for enterprise access keys. With any other access key, the active account is the account
-the key belongs to. `mzm set account`, `--account`, and `MZM_ACCOUNT_ID` are rejected.
+the key belongs to. With `mzm auth login` it is the account chosen while signing in. `mzm set account`, `--account`, and `MZM_ACCOUNT_ID` are rejected.
 
 ### Shell Completions
 

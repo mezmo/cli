@@ -12,7 +12,7 @@ function toError(err: unknown): Error {
   switch (cast?.response?.status) {
     case 401: {
       return AuthorizationError.from(
-        'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+        'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
       , cast?.response?.data
       )
     }

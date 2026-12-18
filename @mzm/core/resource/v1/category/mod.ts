@@ -49,7 +49,7 @@ export async function create(spec: CategorySpec): Promise<Category> {
 
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -104,7 +104,7 @@ export async function get(pk: string, params?: Record<string, string>): Promise<
       switch (status) {
         case 401: {
           throw AuthorizationError.from(
-            'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+            'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
           , res.error
           )
         }
@@ -123,7 +123,7 @@ export async function get(pk: string, params?: Record<string, string>): Promise<
         // for authorization errors
         case 400: {
           if ((/notauthorized/i).test(error_code)) throw AuthorizationError.from(
-            'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+            'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
           , {status, error_code, error}
           )
 
@@ -190,7 +190,7 @@ export async function list(params?: Record<string, string>): Promise<Array<Categ
     const error_code = (cast?.response?.data as ErrorResponse)?.code
 
     if (status === 401 || (/notauthorized/i).test(error_code)) throw AuthorizationError.from(
-      'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+      'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
     , cast?.response?.data
     )
 
@@ -276,7 +276,7 @@ export async function update(spec: CategorySpec): Promise<Category> {
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }

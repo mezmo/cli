@@ -1,11 +1,13 @@
 /**
- * Access key inspection and account delegation for enterprise access keys
+ * The credential requests are made with, and account delegation for enterprise access keys
  *
  * @module
  */
 import {colors} from '@cliffy/ansi/colors'
 import {storage} from '@mzm/config'
-import {AuthorizationError, InputError} from '../error.ts'
+import {OAuthError} from '../auth/oauth.ts'
+import {SessionExpiredError, session} from '../auth/mod.ts'
+import {AuthorizationError, CommunicationError, InputError} from '../error.ts'
 
 /** Header used by enterprise access keys to route a request as a specific child account */
 export const DELEGATE_HEADER: string = 'x-delegate-account-id'
@@ -15,6 +17,39 @@ export const ACCOUNT_KEY: string = 'core.account.current'
 
 /** The access key provided by the environment */
 export const ACCESS_KEY: string = process.env.MZM_ACCESS_KEY ?? ''
+
+/**
+ * Returns the credential to make requests with: `MZM_ACCESS_KEY` when it is set, so scripts and CI
+ * are not affected by a sign in, otherwise the access token from `mzm auth login`.
+ * Both are sent with the `Token` scheme, the only one every api accepts
+ *
+ * @param rejected A credential the api refused. A sign in is renewed rather than returning it again
+ * @throws {AuthorizationError} When there is no credential, or the sign in has expired
+ * @throws {CommunicationError} When the sign in could not be renewed for now
+ */
+export async function credential(rejected?: string): Promise<string> {
+  if (ACCESS_KEY) return ACCESS_KEY
+
+  let token: string | null
+  try {
+    token = await session.accessToken(rejected)
+  } catch (err) {
+    if (err instanceof SessionExpiredError) throw AuthorizationError.from(
+      `${err.message}. Run ${colors.magenta('mzm auth login')} to sign in again`
+    )
+    if (err instanceof OAuthError) throw CommunicationError.from(
+      `Unable to renew your sign in (${err.message}). Try again in a few minutes`
+    , {status: err.status}
+    )
+    throw err
+  }
+
+  if (token) return token
+  throw AuthorizationError.from(
+    `Run ${colors.magenta('mzm auth login')} to sign in,`
+    + ` or set the environment variable ${colors.magenta('MZM_ACCESS_KEY')}`
+  )
+}
 
 /**
  * Indicates if an access key is an enterprise access key
@@ -43,7 +78,7 @@ export async function delegateAccount(): Promise<string | null> {
   if (!isEnterpriseKey()) {
     if (process.env.MZM_ACCOUNT_ID) throw InputError.from(
       `${colors.magenta('--account')} and ${colors.magenta('MZM_ACCOUNT_ID')} can only be used with an enterprise`
-      + ' access key. The active account is determined by the access key in use'
+      + ' access key. The active account is the one your sign in or access key belongs to'
     )
     return null
   }

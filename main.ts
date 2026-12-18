@@ -11,6 +11,7 @@ import DeleteCommand from '@mzm/command-delete'
 import EditCommand from '@mzm/command-edit'
 import SetCommand from '@mzm/command-set'
 import AskCommand from '@mzm/command-ask'
+import {AuthCommand} from '@mzm/command-auth'
 import VersionCommand from '@mzm/command-version'
 import {GithubReleasesUpgradeCommand} from '@mzm/command-upgrade'
 import {providers} from '@mzm/core/update'
@@ -85,6 +86,7 @@ if (import.meta.main) {
       this.showHelp()
     })
     .command('ask', AskCommand)
+    .command('auth', AuthCommand)
     .command('completions', new CompletionsCommand())
     .command('config', ConfigCommand)
     .command('create', CreateCommand)

@@ -41,6 +41,7 @@
   ],
   "dependencies": {
     "@mzm/command-ask": "workspace:*",
+    "@mzm/command-auth": "workspace:*",
     "@mzm/command-config": "workspace:*",
     "@mzm/command-create": "workspace:*",
     "@mzm/command-delete": "workspace:*",
