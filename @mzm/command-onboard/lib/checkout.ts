@@ -10,7 +10,7 @@ import {fetchRevision, folderFor, isCheckout, latestRevision} from './source.ts'
 import type {Checkout} from '@mzm/core/resource/types'
 
 /** configuration key holding the commit of the copy in use */
-export const REVISION_KEY = 'onboard.revision'
+export const REVISION_KEY = 'state.onboard.revision'
 
 /** folder all copies are kept in */
 export const ROOT: string = path.join(config_dir, 'onboard')

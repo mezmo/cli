@@ -92,6 +92,7 @@ The Mezmo CLI uses the following environment variables:
 |----------|----------|-------------|---------|
 | `MZM_ACCESS_KEY` | **Yes** | Authentication key for accessing the Mezmo platform API. This is required for all API operations. | None |
 | `MZM_ACCOUNT_ID` | No | Account to run commands as. Enterprise access keys only. Overrides the account selected with `mzm set account`, and is overridden by `--account` | None |
+| `MZM_CONF_<KEY>` | No | Overrides a configuration setting for every command run with it set. See [Configuration Overrides](#configuration-overrides) | None |
 | `EDITOR` | No | Specifies the text editor to use when editing resources with `mzm edit` command | `vi` (Unix/Linux/macOS) or `notepad.exe` (Windows) |
 
 **Note**: The CLI also respects standard system environment variables like `HOME` for determining configuration file locations.
@@ -291,6 +292,33 @@ In scripts and CI, set `MZM_ACCOUNT_ID` or pass `--account`.
 
 Switching accounts is reserved for enterprise access keys. With any other access key, the active account is the account
 the key belongs to. `mzm set account`, `--account`, and `MZM_ACCOUNT_ID` are rejected.
+
+### Configuration Overrides
+
+Any configuration setting can be overridden with an environment variable instead of
+`mzm config set`. The variable name is the setting's key in upper case, with the dots replaced
+by underscores, prefixed with `MZM_CONF_`:
+
+| Setting | Environment Variable |
+|---------|----------------------|
+| `core.host.api` | `MZM_CONF_CORE_HOST_API` |
+| `core.host.stream` | `MZM_CONF_CORE_HOST_STREAM` |
+| `search.page.limit` | `MZM_CONF_SEARCH_PAGE_LIMIT` |
+
+```bash
+export MZM_CONF_CORE_HOST_API=https://api.example.com
+mzm log search "level:error"
+```
+
+A setting is resolved in this order. The first one set is used:
+
+1. A command line flag, where the command has one (`mzm log search --limit`)
+2. `MZM_CONF_<KEY>`: every command run with it set
+3. `mzm config set`: saved
+
+Environment overrides never change the saved configuration. Values are read the same way as
+`mzm config set`, so `true`, `false` and numbers are converted. An empty variable is ignored.
+`mzm config get` shows where each value came from in its `Source` column.
 
 ### Shell Completions
 

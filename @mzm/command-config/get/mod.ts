@@ -13,7 +13,7 @@ const get = new MZMCommand()
   .description('get one or more configuration values')
   .action(async function(_: unknown, name: string = '*') {
     const output  = new Table()
-    output.header(['Namespace', 'Key', 'Value'])
+    output.header(['Namespace', 'Key', 'Value', 'Source'])
     const namespaces: Namespace = {}
     const body: RowType[] = []
     const entries = await storage.get(name)
@@ -40,6 +40,7 @@ const get = new MZMCommand()
       group.push([
         record.key.join('.')
       , display
+      , record.source
       ])
     }
 

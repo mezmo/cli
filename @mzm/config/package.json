@@ -7,6 +7,7 @@
   "license": "MIT",
   "dependencies": {
     "@marianmeres/migrate": "npm:@jsr/marianmeres__migrate@^1.0.2",
+    "@mzm/core": "workspace:*",
     "@std/assert": "npm:@jsr/std__assert@^1.0.15",
     "@std/semver": "npm:@jsr/std__semver@^1.0.7"
   }

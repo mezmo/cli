@@ -127,8 +127,8 @@ const search = new MZMCommand()
     debug('search params: %o', params)
     if (options.next) {
       const [last_search, pagination_id] = await storage.getMany(
-        'search.page.params'
-      , 'search.page.next'
+        'state.search.params'
+      , 'state.search.next'
       )
       Object.assign(params, last_search)
       if (pagination_id) params.pagination_id = pagination_id
@@ -170,13 +170,13 @@ const search = new MZMCommand()
         if (pagination_id) {
           const ttl: number = await storage.getOne('search.page.ttl')
           await Promise.all([
-            storage.set('search.page.next', pagination_id, ttl)
-          , storage.set('search.page.params', params, ttl)
+            storage.set('state.search.next', pagination_id, ttl)
+          , storage.set('state.search.params', params, ttl)
           ])
           params.pagination_id = pagination_id
         } else {
-          await storage.unset('search.page.next')
-          await storage.unset('search.page.params')
+          await storage.unset('state.search.next')
+          await storage.unset('state.search.params')
         }
 
         if (!lines.length) return console.log('nothing to display')
