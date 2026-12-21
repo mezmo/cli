@@ -1,5 +1,17 @@
 ## Changelog
 
+# [3.2.0](https://github.com/mezmo/cli/compare/v3.1.0...v3.2.0) (2026-12-21)
+
+
+### Chores
+
+* **ai**: update main context [070f961](https://github.com/mezmo/cli/commit/070f961a8fc9529ebc52036292386a75f007bb68) - Eric Satterwhite, closes: [#54](https://github.com/mezmo/cli/issues/54)
+
+
+### Features
+
+* **config**: allow environment variable overrides [ac9297b](https://github.com/mezmo/cli/commit/ac9297b9229912e861baa26985457852d75b1ded) - Eric Satterwhite, closes: [#54](https://github.com/mezmo/cli/issues/54)
+
 # [3.1.0](https://github.com/mezmo/cli/compare/v3.0.1...v3.1.0) (2026-12-11)
 
 
