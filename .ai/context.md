@@ -35,5 +35,100 @@ that makes other engineers more efficient
 - all other variable names should be snake case, foo_bar
 - When testing, mocking should be avoided unless strictly necessary. Interfacing with a live data store, or external service is preferable 
 
+### module structures
+
+#### Discrete packages
+
+We treat each of the command-* directories as standalone packages with its own
+dependancies and package manifest
+
+#### No utility modules
+
+`utils.ts`, `utilities.ts`,`tools.ts`, etc. It is where all good intentions go to die.
+These little gems might as well be called functions.ts or stuff.ts. Modules and functions should have a purpose.
+That purpose should be understandable from the file tree, and the resulting module structure.
+
+```txt
+├── @mzm
+│   ├── core/
+│   │   ├── lang/
+│   │   │   ├── string.ts
+│   │   │   ├── date.ts
+│   │   │   ├── types.ts
+│   │   │   └── mod.ts
+│   │   ├── resource/
+│   │   │   ├── mod.ts
+│   │   │   └── types.ts
+│   │   ├── types.ts
+│   │   └── mod.ts
+│   ├── command-log/
+│   │   ├── mod.ts
+│   │   ├── types.ts
+│   │   └── package.json
+│   ├── command-config/
+│   │   ├── mod.ts
+│   │   ├── types.ts
+│   │   ├── package.json
+│   │   └── subcomand/
+│   │       ├── command.ts
+│   │       ├── types.ts
+│   │       └── mod.ts
+│   └── mod.ts
+└── mod.ts
+```
+
+#### Types
+
+Types should be kept in a separate module `types.ts` to keep structure separate from logic
+
+#### One Class Per File
+
+A class should be able to stand as a single self-contained unit. It should live in its own module, and be the only thing exported.
+If the class is so small that it feels like a waste to put it in a file — You probably don’t need a class.
+
+### One Function Per File
+
+Functions that are intended to be used throughout the code base should be placed in their own file.
+Exceptions to this rule exist. Private functions can live within the same module
+but this should only be in service of the function that is exported from the module.
+This forces you to keep the overall complexity of function to a minimum.
+This also has the nice side-effect of making them very testable.
+
+`mod.ts` is the collector of these function and/or classes
+
+```js
+// lib/foo/mod.ts
+
+export * as a from './a.ts'
+export * from b './b.ts'
+```
+
+### Constants
+
+When you have a lot of shared constants, you should follow many of the same rules.
+Keeping them in a central place, organized by their general use case, makes it much easier to find and modify them.
+It also lends itself very well to documentation and, of course, testing.
+
+```js
+"use strict";
+
+  export * as SLACK from './slack.ts'
+  export * as METRICS from './metrics.ts'
+  export * as STORAGE from './storage.ts'
+```
+
+### Conditionals
+
+avoid else blocks where possible. This encourages early returns. Its implicit simplification
+
+```js
+if (condition) return true
+return false
+```
+
+the `@mzm/command-*` dirs are where commands for the CLI live. They should contain primarily the command definitions. business logic and infrastructure code should live in `
+
 ### additional context
 Use the documets found in doc/guideline and doc/philosophy as guiding principles when designing new command and libraries
+
+
