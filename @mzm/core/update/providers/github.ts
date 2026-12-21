@@ -384,7 +384,7 @@ export default class GithubReleaseProvider extends Provider {
 
       if (backup_file) {
         // the command entry point attempts to remove this file on the next run
-        await storage.set('upgrade.cleanup.file', backup_file)
+        await storage.set('state.upgrade.cleanup', backup_file)
         debug('store previous file location %s', backup_file)
       }
     } catch (err: any) {

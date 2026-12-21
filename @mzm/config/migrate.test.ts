@@ -17,7 +17,7 @@ let db: Database | undefined
 
 function open(): {db: Database, store: Store} {
   db = connect(config_file)
-  return {db, store: new Store(db)}
+  return {db, store: new Store(db, {env: {}})}
 }
 
 function versions(database: Database): {schema: unknown, pragma: unknown} {
@@ -73,7 +73,7 @@ test('migrate - new config file', async () => {
   ], 'tables created')
 
   assertEquals(versions(db), {
-    schema: [{version: 4}]
+    schema: [{version: 5}]
   , pragma: 3
   }, 'user_version is held at the last version a deno built release understands')
 })
@@ -122,7 +122,7 @@ test('migrate - config file from a deno built release', async () => {
   assertEquals(kv_after, kv_before, 'deno kv data is not modified')
 
   assertEquals(versions(db), {
-    schema: [{version: 4}]
+    schema: [{version: 5}]
   , pragma: 3
   }, 'user_version is not moved past what a deno built release understands')
 })
@@ -144,7 +144,7 @@ test('migrate - runs once', async () => {
   assertEquals(await store.getOne('core.host.api'), 'https://api.changed.com', 'changed setting is not replaced by the import')
   assertEquals(await store.getOne('core.account.current'), null, 'removed setting is not imported again')
   assertEquals(versions(db), {
-    schema: [{version: 4}]
+    schema: [{version: 5}]
   , pragma: 3
   }, 'version unchanged')
 })
@@ -170,7 +170,7 @@ test('migrate - config file from an older deno built release', async () => {
   assertEquals(await store.getOne('core.host.api'), 'https://api.example.com', 'imported setting wins over the default')
   assertEquals(await store.getOne('core.upgrade.timeout'), 300000, 'setting present')
   assertEquals(versions(db), {
-    schema: [{version: 4}]
+    schema: [{version: 5}]
   , pragma: 3
   }, 'migrated to the latest version')
 })

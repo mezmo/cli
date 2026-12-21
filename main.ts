@@ -44,7 +44,7 @@ if (import.meta.main) {
   if (!process.stdout.isTTY) {
     colors.setColorEnabled(false)
   }
-  const previous_version: string | null = await storage.getOne('upgrade.cleanup.file') as string | null
+  const previous_version: string | null = await storage.getOne('state.upgrade.cleanup') as string | null
   if (previous_version) {
     debug('previous version cleanup: %s', previous_version)
     fs
@@ -54,7 +54,7 @@ if (import.meta.main) {
       })
       .finally(() => {
         debug('previous version cleanup complete')
-        return storage.unset('upgrade.cleanup.file')
+        return storage.unset('state.upgrade.cleanup')
       })
   }
 

@@ -4,7 +4,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import {assertEquals, assertRejects, assertAlmostEquals} from '@std/assert'
-import Store, {ENCODING} from './store.ts'
+import Store, {ENCODING, envName} from './store.ts'
 
 let tmp_dir: string
 let db: Database
@@ -28,7 +28,7 @@ function stored(key: string): StoredRow | null {
 beforeAll(() => {
   tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mzm-config-store-'))
   db = new Database(path.join(tmp_dir, 'mzm.cfg'), {strict: true})
-  store = new Store(db)
+  store = new Store(db, {env: {}})
 })
 
 afterEach(() => {
@@ -211,6 +211,7 @@ test('store.set - ttl', async () => {
     key: ['test', 'blink']
   , category: 'test'
   , value: null
+  , source: 'config'
   }], 'get: expired value reads as missing')
   assertEquals((await store.get('test.*')).map((entry) => {
     return entry.key.join('.')
@@ -229,12 +230,14 @@ test('store.get - exact key', async () => {
     key: ['core', 'host', 'api']
   , category: 'core'
   , value: 'https://api.mezmo.com'
+  , source: 'config'
   }], 'single entry for the key')
 
   assertEquals(await store.get('core.host.missing'), [{
     key: ['core', 'host', 'missing']
   , category: 'core'
   , value: null
+  , source: 'config'
   }], 'a key that is not set has a null value')
 
   const keys: Array<string> = []
@@ -283,7 +286,7 @@ test('store.get - wildcard', async () => {
   , 'core.host.stream'
   , 'core.log.level'
   ], 'only keys under the prefix')
-  assertEquals(core[0], {key: ['core', 'flag'], category: 'core', value: true}, 'values are decoded')
+  assertEquals(core[0], {key: ['core', 'flag'], category: 'core', value: true, source: 'config'}, 'values are decoded')
 
   assertEquals(keys(await store.get('core.host.*')), ['core.host.api', 'core.host.stream'], 'nested prefix')
   assertEquals(await store.get('core.host.api.*'), [], 'the prefix itself is not listed')
@@ -334,6 +337,68 @@ test('store - unknown encoding', async () => {
 
 test('store - shares a database with an existing config table', async () => {
   await store.set('test.shared', 'value')
-  const other = new Store(db)
+  const other = new Store(db, {env: {}})
   assertEquals(await other.getOne('test.shared'), 'value', 'second store reads the same table')
+})
+
+test('envName', () => {
+  assertEquals(envName('core.host.api'), 'MZM_CONF_CORE_HOST_API', 'upper case, dots to underscores, prefixed')
+  assertEquals(envName('search.page.limit', 'TEST_'), 'TEST_SEARCH_PAGE_LIMIT', 'custom prefix')
+})
+
+test('store - environment overrides', async () => {
+  await store.set('core.host.api', 'https://api.mezmo.com')
+  await store.set('search.page.limit', 100)
+  await store.set('state.onboard.revision', 'abc123')
+
+  const overridden = new Store(db, {
+    env: {
+      MZM_CONF_CORE_HOST_API: 'http://localhost:9000'
+    , MZM_CONF_SEARCH_PAGE_LIMIT: '50'
+    , MZM_CONF_CORE_FLAG: 'false'
+    , MZM_CONF_CORE_LOG_LEVEL: ''
+    , MZM_CONF_STATE_ONBOARD_REVISION: 'from the environment'
+    , OTHER_VARIABLE: 'ignored'
+    }
+  })
+
+  assertEquals(await overridden.getOne('core.host.api'), 'http://localhost:9000', 'getOne: env wins over the stored value')
+  assertEquals(await overridden.getOne('search.page.limit'), 50, 'numbers are converted')
+  assertEquals(await overridden.getOne('core.flag'), false, 'booleans are converted')
+  assertEquals(await overridden.getOne('core.log.level'), null, 'an empty variable is ignored')
+  assertEquals(await overridden.getOne('state.onboard.revision'), 'abc123', 'state is never overridden')
+  assertEquals(
+    await overridden.getMany('core.host.api', 'core.host.missing', 'search.page.limit')
+  , ['http://localhost:9000', null, 50]
+  , 'getMany: overrides mixed with stored values'
+  )
+
+  assertEquals(await overridden.get('core.host.api'), [{
+    key: ['core', 'host', 'api']
+  , category: 'core'
+  , value: 'http://localhost:9000'
+  , source: 'env'
+  }], 'get: exact key reports the env source')
+
+  assertEquals((await overridden.get('*')).map((entry) => {
+    return [entry.key.join('.'), entry.value, entry.source]
+  }), [
+    ['core.flag', false, 'env']
+  , ['core.host.api', 'http://localhost:9000', 'env']
+  , ['search.page.limit', 50, 'env']
+  , ['state.onboard.revision', 'abc123', 'config']
+  ], 'get wildcard: env values replace stored ones, env only keys are listed, in order')
+
+  assertEquals((await overridden.get('core.*')).map((entry) => {
+    return entry.key.join('.')
+  }), ['core.flag', 'core.host.api'], 'get wildcard: env only keys are filtered by the prefix')
+
+  assertEquals((await overridden.get('state.*')).map((entry) => {
+    return [entry.key.join('.'), entry.value, entry.source]
+  }), [['state.onboard.revision', 'abc123', 'config']], 'get wildcard: state is never overridden')
+
+  await overridden.set('core.host.api', 'https://saved.mezmo.com')
+  assertEquals(stored('core.host.api')?.value, 'https://saved.mezmo.com', 'set still writes to the database')
+  assertEquals(await overridden.getOne('core.host.api'), 'http://localhost:9000', 'reads still prefer the environment')
+  assertEquals(await store.getOne('core.host.api'), 'https://saved.mezmo.com', 'without the variable the saved value is used')
 })

@@ -1,7 +1,33 @@
 import {debuglog} from 'node:util'
 import type {Database, Statement} from 'bun:sqlite'
+import {str} from '@mzm/core/lang'
 
 const log = debuglog('config:storage')
+
+/** Prefix of the environment variables that override configuration settings */
+export const ENV_PREFIX = 'MZM_CONF_'
+
+/** Namespace of the values the cli manages itself. They are never overridden by the environment */
+export const STATE_NAMESPACE = 'state'
+
+const STATE_PREFIX = `${STATE_NAMESPACE}.`
+
+export type Source = 'env' | 'config'
+
+export type StoreOptions = {
+  /** Environment to read overrides from. Defaults to process.env */
+  env?: Record<string, string | undefined>
+  /** Prefix of the override variables. Defaults to MZM_CONF_ */
+, prefix?: string
+}
+
+/**
+ * Name of the environment variable that overrides a configuration key
+ * @example envName('core.host.api') // MZM_CONF_CORE_HOST_API
+ */
+export function envName(key: string, prefix: string = ENV_PREFIX): string {
+  return prefix + key.toUpperCase().replaceAll('.', '_')
+}
 
 export type JSValue = string | Array<JSValue> | boolean | Date | object | number | null | undefined
 
@@ -19,6 +45,7 @@ export type ConfigEntry = {
   key: Array<string>
 , category: string
 , value: JSValue
+, source: Source
 }
 
 type Encoded = {
@@ -44,6 +71,12 @@ const CREATE_TABLE = `
 `
 
 const NOT_EXPIRED = '(expires_at IS NULL OR expires_at > ?2)'
+
+// binary comparison, the same as the default sqlite collation
+function compare(a: string, b: string): number {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
 
 function describe(value: unknown): string {
   if (typeof value !== 'object') return typeof value
@@ -130,9 +163,15 @@ export function decode(row: Encoded): JSValue {
 /**
  * Key / Value storage for configuration settings backed by a sqlite table.
  * Keys are dot separated paths (core.host.api)
+ *
+ * Any setting can be overridden for the running process with an environment variable named after
+ * its key (core.host.api -> MZM_CONF_CORE_HOST_API). Overrides are read only, and do not apply to
+ * the values the cli manages itself under the state namespace
  */
 export default class Store {
   #db: Database
+  #env: Record<string, string | undefined>
+  #prefix: string
   #select: Statement<ConfigRow>
   #list: Statement<ConfigRow>
   #upsert: Statement
@@ -140,8 +179,10 @@ export default class Store {
   #delete: Statement
   #write: (key: string, encoded: Encoded, expires_at: number | null, now: number) => void
 
-  constructor(db: Database) {
+  constructor(db: Database, {env = process.env, prefix = ENV_PREFIX}: StoreOptions = {}) {
     this.#db = db
+    this.#env = env
+    this.#prefix = prefix
     db.run(CREATE_TABLE)
 
     this.#select = db.prepare(`
@@ -172,7 +213,30 @@ export default class Store {
     })
   }
 
+  // the value of the environment variable overriding a key, or undefined when there is none
+  #override(key: string): JSValue {
+    if (key.startsWith(STATE_PREFIX)) return undefined
+    const value = this.#env[envName(key, this.#prefix)]
+    if (value === undefined || value === '') return undefined
+    return str.typecast(value)
+  }
+
+  // every overridden key, by scanning the environment for the prefix
+  #overrides(): Map<string, JSValue> {
+    const overrides: Map<string, JSValue> = new Map()
+    for (const name of Object.keys(this.#env)) {
+      if (!name.startsWith(this.#prefix) || name === this.#prefix) continue
+      const key = name.slice(this.#prefix.length).toLowerCase().replaceAll('_', '.')
+      const value = this.#override(key)
+      if (value !== undefined) overrides.set(key, value)
+    }
+    return overrides
+  }
+
   #read(key: string, now: number): JSValue {
+    const override = this.#override(key)
+    if (override !== undefined) return override
+
     const row = this.#select.get(key, now)
     if (!row) return null
 
@@ -194,21 +258,36 @@ export default class Store {
     const now = Date.now()
 
     if (bits[bits.length - 1] !== '*') {
-      return [{key: bits, category: bits[0], value: this.#read(key, now)}]
+      const source: Source = this.#override(key) === undefined ? 'config' : 'env'
+      return [{key: bits, category: bits[0], value: this.#read(key, now), source}]
     }
 
     bits.pop()
     const prefix = bits.length ? `${bits.join('.')}.` : ''
+    const overrides = this.#overrides()
     const entries: Array<ConfigEntry> = []
     for (const row of this.#list.all(prefix, now)) {
+      if (overrides.has(row.key)) continue
       const value = decode(row)
       if (value === undefined) {
         log('skipping %s. unknown encoding %d', row.key, row.encoding)
         continue
       }
-      entries.push({key: row.key.split('.'), category: row.category, value})
+      entries.push({key: row.key.split('.'), category: row.category, value, source: 'config'})
     }
-    return entries
+
+    if (!overrides.size) return entries
+
+    for (const [name, value] of overrides) {
+      if (!name.startsWith(prefix)) continue
+      const key = name.split('.')
+      entries.push({key, category: key[0], value, source: 'env'})
+    }
+
+    // match the ordering of the list query
+    return entries.sort((a, b) => {
+      return compare(a.category, b.category) || compare(a.key.join('.'), b.key.join('.'))
+    })
   }
 
   async getOne(key: string): Promise<JSValue> {
