@@ -6,6 +6,7 @@
       "name": "@mezmo/cli",
       "dependencies": {
         "@mzm/command-ask": "workspace:*",
+        "@mzm/command-auth": "workspace:*",
         "@mzm/command-config": "workspace:*",
         "@mzm/command-create": "workspace:*",
         "@mzm/command-delete": "workspace:*",
@@ -37,6 +38,16 @@
       "dependencies": {
         "@littletof/charmd": "npm:@jsr/littletof__charmd@^0.1.2",
         "@mzm/core": "workspace:*",
+      },
+    },
+    "@mzm/command-auth": {
+      "name": "@mzm/command-auth",
+      "version": "0.1.0",
+      "dependencies": {
+        "@mzm/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@std/assert": "npm:@jsr/std__assert@^1.0.15",
       },
     },
     "@mzm/command-config": {
@@ -252,6 +263,8 @@
     "@marianmeres/migrate": ["@jsr/marianmeres__migrate@1.3.1", "https://npm.jsr.io/~/11/@jsr/marianmeres__migrate/1.3.1.tgz", { "dependencies": { "@jsr/marianmeres__item-collection": "^1.4.2", "@jsr/marianmeres__semver": "^1.0.0" } }, "sha512-0x71ZDvpGSAAr0grs93L5WOZUtTEPwKVgGJvplwd4vKtmDdzaqDnxI7N8JLRmeesobCvRGjHRtRF4Za9iTz3Vg=="],
 
     "@mzm/command-ask": ["@mzm/command-ask@workspace:@mzm/command-ask"],
+
+    "@mzm/command-auth": ["@mzm/command-auth@workspace:@mzm/command-auth"],
 
     "@mzm/command-config": ["@mzm/command-config@workspace:@mzm/command-config"],
 

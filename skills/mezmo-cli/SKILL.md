@@ -10,8 +10,9 @@ Use `mzm` for Mezmo platform workflows from the terminal.
 ## Prerequisites
 
 - Confirm `mzm` is installed before attempting Mezmo work: `mzm version`
-- Confirm `MZM_ACCESS_KEY` is set before any API call: `printenv MZM_ACCESS_KEY`
-- `mzm onboard` does not use `MZM_ACCESS_KEY`; it needs Python 3.9 or later instead (see [references/onboard.md](references/onboard.md)).
+- Confirm there is a credential before any API call: `mzm auth status`. It exits with a non-zero code when there is none.
+- If there is none, ask the user to run `mzm auth login` themselves, as it needs their browser, or to set `MZM_ACCESS_KEY`.
+- `mzm onboard` does not use a credential; it needs Python 3.9 or later instead (see [references/onboard.md](references/onboard.md)).
 - If either prerequisite is missing, tell the user what is missing and stop. Do not invent an unsupported fallback transport.
 - If `MZM_ACCESS_KEY` starts with `ste_` it is an enterprise access key. Commands run as the active account, so pick one first (see [references/setup.md](references/setup.md#enterprise-access-keys)).
 
