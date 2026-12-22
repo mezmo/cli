@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises'
 import {debuglog} from 'node:util'
 import {CommunicationError} from '../error.ts'
+import {file as bunFile, write} from 'bun'
 
 const debug = debuglog('core:command:upgrade:download')
 
@@ -31,7 +32,7 @@ export async function download(url: string, file: string, timeout: number): Prom
   }
 
   try {
-    const bytes = await Bun.write(file, response)
+    const bytes = await write(file, response)
     debug('%d bytes written to %s', bytes, file)
     return bytes
   } catch (err) {
@@ -49,7 +50,7 @@ export async function download(url: string, file: string, timeout: number): Prom
 export async function isExecutable(file: string): Promise<boolean> {
   let header: Uint8Array
   try {
-    header = new Uint8Array(await Bun.file(file).slice(0, 4).arrayBuffer())
+    header = new Uint8Array(await bunFile(file).slice(0, 4).arrayBuffer())
   } catch {
     return false
   }

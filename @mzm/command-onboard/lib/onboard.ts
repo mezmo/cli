@@ -8,6 +8,7 @@ import {debuglog} from 'node:util'
 import {GenericError} from '@mzm/core/error'
 import type {AgentsDocument, Checkout, InstallOptions} from '@mzm/core/resource/types'
 import {CLI_FILE} from './source.ts'
+import {spawn as bunSpawn} from 'bun'
 
 const debug = debuglog('onboard:governance')
 
@@ -29,7 +30,7 @@ function spawn<Out extends Stdio>(
 ) {
   const cmd = [checkout.python, path.join(checkout.dir, CLI_FILE), ...args]
   try {
-    return Bun.spawn(cmd, {
+    return bunSpawn(cmd, {
       // the agents' own commands run from here. Keeps them away from project settings in the user's folder
       cwd: checkout.dir
     , env: process.env

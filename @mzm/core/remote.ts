@@ -7,6 +7,7 @@ import {GenericError} from './error.ts'
 import resource, {parse, stringify, type StringifyFormat} from './resource/mod.ts'
 import type {IResourceTemplate} from './resource/types.ts'
 import {WINDOWS} from './platform.ts'
+import {file, spawn, write} from 'bun'
 
 const DEFAULT_EDITOR: string = WINDOWS ? 'notepad.exe' : 'vi'
 
@@ -26,9 +27,9 @@ export async function load(version: string, type: string, identifier: string, fo
     const tmpfile = join(dirname,`${type}.${ulid()}.${format}`)
 
     const source = spec.toTemplate()
-    await Bun.write(tmpfile, stringify(source, format))
+    await write(tmpfile, stringify(source, format))
 
-    const child = Bun.spawn([editor, tmpfile], {
+    const child = spawn([editor, tmpfile], {
       stdout: 'inherit'
     , stderr: 'inherit'
     , stdin: 'inherit'
@@ -40,7 +41,7 @@ export async function load(version: string, type: string, identifier: string, fo
     , `Make sure the directory ${dirname} accessible and can be written to`
     , {code: 'ENOIO'}
     )
-    const content = await Bun.file(tmpfile).text()
+    const content = await file(tmpfile).text()
     await fs.rm(tmpfile)
     return content
 }
@@ -53,9 +54,9 @@ export async function fromString(content: string, format?: StringifyFormat, file
 
   //TODO(esatterwhite): this should throw if we can't parse it
   const transformed: string = format === 'json' ? stringify(parse(content) ?? {}, format) : content
-  await Bun.write(tmpfile, transformed)
+  await write(tmpfile, transformed)
 
-  const child = Bun.spawn([editor, tmpfile], {
+  const child = spawn([editor, tmpfile], {
     stdout: 'inherit'
   , stderr: 'inherit'
   , stdin: 'inherit'
@@ -67,7 +68,7 @@ export async function fromString(content: string, format?: StringifyFormat, file
   , `Make sure the directory ${dirname} accessible and can be written to`
   , {code: 'ENOIO'}
   )
-  const output = await Bun.file(tmpfile).text()
+  const output = await file(tmpfile).text()
   await fs.rm(tmpfile)
   return output
 }

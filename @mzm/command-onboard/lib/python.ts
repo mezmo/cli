@@ -6,6 +6,7 @@
 import {debuglog} from 'node:util'
 import {GenericError} from '@mzm/core/error'
 import {os} from '@mzm/core/platform'
+import {spawn, which} from 'bun'
 
 const debug = debuglog('onboard:python')
 
@@ -27,7 +28,7 @@ type FindOptions = {
 
 async function isSupported(python: string): Promise<boolean> {
   try {
-    const child = Bun.spawn([python, '-c', VERSION_CHECK], {
+    const child = spawn([python, '-c', VERSION_CHECK], {
       stdin: 'ignore'
     , stdout: 'ignore'
     , stderr: 'ignore'
@@ -48,7 +49,7 @@ export async function findPython(options: FindOptions = {}): Promise<string | nu
   const names = options.names ?? NAMES
   const search = options.PATH === undefined ? undefined : {PATH: options.PATH}
   for (const name of names) {
-    const found = Bun.which(name, search)
+    const found = which(name, search)
     if (!found) continue
     if (await isSupported(found)) {
       debug('using %s', found)

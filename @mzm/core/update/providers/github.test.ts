@@ -5,15 +5,16 @@ import * as path from 'node:path'
 import {assertEquals, assertRejects} from '@std/assert'
 import {CommunicationError} from '../../error.ts'
 import {fetchCommit, isCommit, latestCommit, shortCommit, type GithubSource} from './github.ts'
+import {Archive, serve} from 'bun'
 
 const HEAD = 'a'.repeat(40)
 
-let server: ReturnType<typeof Bun.serve>
+let server: ReturnType<typeof serve>
 let source: GithubSource
 let tmp_dir: string
 
 async function closedUrl(): Promise<string> {
-  const closed = Bun.serve({port: 0, hostname: '127.0.0.1', fetch: () => new Response('')})
+  const closed = serve({port: 0, hostname: '127.0.0.1', fetch: () => new Response('')})
   const url = closed.url.href
   await closed.stop(true)
   return url
@@ -21,7 +22,7 @@ async function closedUrl(): Promise<string> {
 
 beforeAll(() => {
   // a real http server standing in for github
-  server = Bun.serve({
+  server = serve({
     port: 0
   , hostname: '127.0.0.1'
   , routes: {
@@ -37,7 +38,7 @@ beforeAll(() => {
     , '/owner/repo/tar.gz/:commit': async (request) => {
         const commit = request.params.commit
         const files = {[`repo-${commit}/README.md`]: `commit ${commit}`}
-        return new Response(await new Bun.Archive(files, {compress: 'gzip'}).bytes())
+        return new Response(await new Archive(files, {compress: 'gzip'}).bytes())
       }
     }
   })

@@ -9,6 +9,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type {GithubSource} from '../../update/providers/github.ts'
+import {Archive, serve} from 'bun'
 
 const FAKE_CLI = `
 import json, os, sys
@@ -58,7 +59,7 @@ export function start(): Fixture {
   , close: async () => {}
   }
 
-  const server = Bun.serve({
+  const server = serve({
     port: 0
   , hostname: '127.0.0.1'
   , routes: {
@@ -74,7 +75,7 @@ export function start(): Fixture {
     , '/mezmo/agent-plugins/tar.gz/:commit': async (request) => {
         const commit = request.params.commit
         const files = fixture.archives.get(commit) ?? plugin(commit)
-        return new Response(await new Bun.Archive(files, {compress: 'gzip'}).bytes())
+        return new Response(await new Archive(files, {compress: 'gzip'}).bytes())
       }
     }
   })

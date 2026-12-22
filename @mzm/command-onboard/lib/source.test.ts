@@ -5,6 +5,7 @@ import {assertEquals, assertRejects} from '@std/assert'
 import {CommunicationError, GenericError} from '@mzm/core/error'
 import {start, revision, type Fixture} from '@mzm/core/test/fixtures/onboard-fixture'
 import {CLI_FILE, fetchRevision, folderFor, isCheckout, latestRevision} from './source.ts'
+import {serve} from 'bun'
 
 let fixture: Fixture
 
@@ -62,7 +63,7 @@ test('fetchRevision - turns down an archive without the plugins', async () => {
 })
 
 test('fetchRevision - commit that cannot be downloaded', async () => {
-  const closed = Bun.serve({port: 0, hostname: '127.0.0.1', fetch: () => new Response('')})
+  const closed = serve({port: 0, hostname: '127.0.0.1', fetch: () => new Response('')})
   const url = closed.url.href
   await closed.stop(true)
 

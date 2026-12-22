@@ -5,11 +5,12 @@ import * as path from 'node:path'
 import {assertEquals, assertRejects} from '@std/assert'
 import {CommunicationError} from '../error.ts'
 import {download, isExecutable} from './download.ts'
+import {serve} from 'bun'
 
 const ELF = new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00])
 const ERROR_PAGE = '<html><body><h1>500 Internal Server Error</h1></body></html>'
 
-let server: ReturnType<typeof Bun.serve>
+let server: ReturnType<typeof serve>
 let tmp_dir: string
 let file: string
 
@@ -21,7 +22,7 @@ beforeAll(() => {
   tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mzm-download-'))
 
   // a real http server on a port picked by the operating system
-  server = Bun.serve({
+  server = serve({
     port: 0
   , hostname: '127.0.0.1'
   , routes: {
@@ -123,7 +124,7 @@ test('download - times out', async () => {
 
 test('download - server cannot be reached', async () => {
   const address = url('/release')
-  const closed = Bun.serve({
+  const closed = serve({
     port: 0
   , hostname: '127.0.0.1'
   , fetch: () => {
