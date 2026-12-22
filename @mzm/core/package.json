@@ -6,6 +6,8 @@
   "exports": {
     ".": "./mod.ts",
     "./assets": "./assets.ts",
+    "./auth": "./auth/mod.ts",
+    "./auth/keychain": "./auth/keychain.ts",
     "./release": "./release.ts",
     "./lang": "./lang/mod.ts",
     "./resource": "./resource/mod.ts",
@@ -17,6 +19,7 @@
     "./update": "./update/mod.ts",
     "./update/download": "./update/download.ts",
     "./update/providers": "./update/providers/mod.ts",
+    "./test/fixtures/auth-server": "./test/fixtures/auth-server.ts",
     "./test/fixtures/onboard-fixture": "./test/fixtures/onboard-fixture.ts"
   },
   "dependencies": {
@@ -27,6 +30,7 @@
     "@cliffy/table": "npm:@jsr/cliffy__table@^1.3.1",
     "@cliffy/upgrade": "npm:@jsr/cliffy__upgrade@^1.3.1",
     "@mzm/config": "workspace:*",
+    "@panva/openid-client": "npm:@jsr/panva__openid-client@^6.9.1",
     "@std/assert": "npm:@jsr/std__assert@^1.0.15",
     "@std/datetime": "npm:@jsr/std__datetime@^0.225.5",
     "@std/jsonc": "npm:@jsr/std__jsonc@^1.0.2",
