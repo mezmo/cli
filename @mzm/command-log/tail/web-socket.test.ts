@@ -1,7 +1,9 @@
 import {test, beforeAll, afterAll, beforeEach} from 'bun:test'
 import {assertEquals} from '@std/assert'
+import {AuthorizationError} from '@mzm/core/error'
 import {info} from '@mzm/core/release'
 import {Socket, WebsocketProtocol} from './web-socket.ts'
+import {serve} from 'bun'
 
 type Connection = {
   pathname: string
@@ -11,7 +13,7 @@ type Connection = {
 
 const LINE = JSON.stringify({e: 'p', p: [{_line: 'hello world'}]})
 
-let server: ReturnType<typeof Bun.serve>
+let server: ReturnType<typeof serve>
 let connections: Array<Connection> = []
 
 function url(pathname: string): string {
@@ -36,7 +38,7 @@ function sleep(ms: number): Promise<void> {
 
 beforeAll(() => {
   // a real web socket server on a port picked by the operating system
-  server = Bun.serve<{pathname: string}>({
+  server = serve<{pathname: string}>({
     port: 0
   , hostname: '127.0.0.1'
   , fetch(request, srv) {
@@ -186,4 +188,42 @@ test('Socket - does not reconnect when the server rejects the connection', async
   assertEquals(closes, 0, 'no close event is reported')
   assertEquals(connections.length, 1, 'a single connection is made')
   assertEquals(socket.ws, null, 'underlying web socket is released')
+})
+
+test('Socket - reconnects with a current credential', async () => {
+  const headers = new Headers({Authorization: 'Token first'})
+  const socket = new Socket(url('/ws/drop'), {q: ''}, headers, false, [WebsocketProtocol.JSON])
+  socket.reconnect_delay = 10
+
+  let attempts = 0
+  socket.authorize = async () => {
+    // a failure that may pass does not end the stream
+    if (++attempts === 1) throw new Error('network is down')
+    return 'Token second'
+  }
+
+  const closed = once(socket, 'close')
+  socket.open()
+  await closed
+  await once(socket, 'close')
+  socket.close()
+
+  assertEquals(connections.map((connection) => connection.headers.authorization), ['Token first', 'Token second'])
+})
+
+test('Socket - closes when there is no credential to reconnect with', async () => {
+  const socket = new Socket(url('/ws/drop'), {q: ''}, new Headers(), false, [WebsocketProtocol.JSON])
+  socket.reconnect_delay = 10
+  const error = AuthorizationError.from('sign in again')
+  socket.authorize = async () => {
+    throw error
+  }
+
+  const unauthorized = once(socket, 'unauthorized')
+  socket.open()
+  const event = await unauthorized
+  await sleep(socket.reconnect_delay * 5)
+
+  assertEquals(event.detail, error)
+  assertEquals(connections.length, 1, 'no further connections are made')
 })

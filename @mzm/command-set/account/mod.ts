@@ -41,8 +41,8 @@ export default new ResourceCommand('account')
   .example('run a single command as another account instead', 'mzm get view --account $(mzm get account "Acme Inc." -q)')
   .action(async function(options: any, input?: string) {
     if (!isEnterpriseKey()) throw InputError.from(
-      'Switching accounts requires an enterprise access key. The active account is determined by the'
-      + ` access key in use. Run ${colors.magenta('mzm get account')} to see it`
+      'Switching accounts requires an enterprise access key. The active account is the one your'
+      + ` sign in or access key belongs to. Run ${colors.magenta('mzm get account')} to see it`
     )
 
     // account ids are lower case. names are matched regardless of case

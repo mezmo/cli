@@ -1,9 +1,7 @@
 import {createClient} from '@anitrend/request-client'
-import type {RequestConfig} from '@anitrend/request-client'
+import type {RequestConfig, RequestError} from '@anitrend/request-client'
 import {storage} from '@mzm/config'
-import {AuthorizationError} from '../error.ts'
-import {colors} from '@cliffy/ansi/colors'
-import {ACCESS_KEY, DELEGATE_HEADER, delegateAccount} from './auth.ts'
+import {ACCESS_KEY, DELEGATE_HEADER, credential, delegateAccount} from './auth.ts'
 
 interface ApiRequest extends RequestConfig {
   url?: string
@@ -22,13 +20,10 @@ const client = createClient({
 // add auth key just before request as to not
 // print it when introspecting objects inline
 client.interceptors.request.use(async (config: ApiRequest): Promise<RequestConfig> => {
-  if (!ACCESS_KEY) throw AuthorizationError.from(
-    `Make sure the environment variable ${colors.magenta('MZM_ACCESS_KEY')} is set`
-  )
   const {headers = {}} = config
   const defaults: Record<string, string> = {
     'Content-Type': 'application/json'
-  , 'Authorization': `Token ${ACCESS_KEY}`
+  , 'Authorization': `Token ${await credential()}`
   }
 
   // enterprise keys act on child accounts through delegation.
@@ -44,5 +39,24 @@ client.interceptors.request.use(async (config: ApiRequest): Promise<RequestConfi
   }
   return config as RequestConfig
 })
+
+// a sign in can be refused before it expires, such as when it was revoked.
+// It is renewed and the request, which was not acted on, is sent once more
+const send = client.request.bind(client)
+client.request = async function request<T = unknown>(config: ApiRequest) {
+  try {
+    return await send<T>(config)
+  } catch (err) {
+    const response = (err as RequestError).response
+    if (response?.status !== 401 || ACCESS_KEY) throw err
+
+    const sent = (response.config.headers as Record<string, string> | undefined)?.Authorization
+    const rejected = sent?.replace(/^Token /, '')
+    if (!rejected) throw err
+
+    await credential(rejected)
+    return await send<T>(config)
+  }
+}
 
 export default client

@@ -24,7 +24,7 @@ export async function list(params?: Record<string, string>): Promise<Array<Accou
     switch (status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -64,7 +64,7 @@ export async function get(pk: string, params?: Record<string, string>): Promise<
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
