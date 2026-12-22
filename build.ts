@@ -10,10 +10,12 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import * as os from 'node:os'
+import {spawn} from 'bun'
+import type {Build} from 'bun'
 
 type Target = {
   // the platform to compile for. The machine doing the build when omitted
-  platform?: Bun.Build.CompileTarget
+  platform?: Build.CompileTarget
 , outfile: string
 }
 
@@ -74,7 +76,7 @@ async function compile(name: string): Promise<string> {
   if (target.platform) args.push(`--target=${target.platform}`)
   args.push(ENTRYPOINT)
 
-  const child = Bun.spawn([process.execPath, ...args], {
+  const child = spawn([process.execPath, ...args], {
     cwd: ROOT
   , stdin: 'ignore'
   , stdout: 'pipe'

@@ -5,6 +5,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import {assertEquals, assertRejects, assertAlmostEquals} from '@std/assert'
 import Store, {ENCODING, envName} from './store.ts'
+import {sleep} from 'bun'
 
 let tmp_dir: string
 let db: Database
@@ -204,7 +205,7 @@ test('store.set - ttl', async () => {
   assertEquals(stored('test.forever')?.expires_at, null, 'a ttl of 0 never expires')
 
   await store.set('test.blink', 'gone', 1)
-  await Bun.sleep(5)
+  await sleep(5)
   assertEquals(await store.getOne('test.blink'), null, 'getOne: expired value reads as missing')
   assertEquals(await store.getMany('test.blink', 'test.ttl'), [null, 'short lived'], 'getMany: expired value reads as missing')
   assertEquals(await store.get('test.blink'), [{

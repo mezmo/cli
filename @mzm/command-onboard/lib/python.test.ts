@@ -5,6 +5,7 @@ import * as path from 'node:path'
 import {assert, assertEquals, assertMatch} from '@std/assert'
 import {WINDOWS} from '@mzm/core/platform'
 import {findPython, installHelp} from './python.ts'
+import {spawnSync} from 'bun'
 
 let tmp_dir: string
 
@@ -28,7 +29,7 @@ afterAll(() => {
 test('findPython - finds python on this machine', async () => {
   const python = await findPython()
   assert(python, 'a python 3.9 or later is installed where the tests run')
-  const child = Bun.spawnSync([python, '-c', 'import sys; print(sys.version_info >= (3, 9))'])
+  const child = spawnSync([python, '-c', 'import sys; print(sys.version_info >= (3, 9))'])
   assertEquals(child.stdout.toString().trim(), 'True', 'the one found is 3.9 or later')
 })
 

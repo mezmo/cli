@@ -1,11 +1,12 @@
 import * as fs from 'node:fs/promises'
 import {debuglog} from 'node:util'
 import {WINDOWS} from '../platform.ts'
+import {spawn} from 'bun'
 
 const debug = debuglog('core:command:upgrade:swap')
 
 async function hide(file: string): Promise<void> {
-  const child = Bun.spawn(['cmd', '/c', 'attrib', '+h', file], {
+  const child = spawn(['cmd', '/c', 'attrib', '+h', file], {
     stdin: 'ignore'
   , stdout: 'ignore'
   , stderr: 'ignore'

@@ -21,6 +21,7 @@ import {
 , type RequestError
 , type RequestResponse
 } from '@anitrend/request-client'
+import {Archive, file} from 'bun'
 
 const debug = debuglog('core:command:upgrade:provider')
 const DEFAULT_DOWNLOAD_TIMEOUT = 1000 * 60 * 5
@@ -142,8 +143,8 @@ export async function fetchCommit(
   }
 
   const unpacked = path.join(dir, 'files')
-  const bytes = await Bun.file(archive).bytes()
-  const tarball = new Bun.Archive(bytes)
+  const bytes = await file(archive).bytes()
+  const tarball = new Archive(bytes)
   await tarball.extract(unpacked)
   await fs.rm(archive, {force: true})
 

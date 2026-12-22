@@ -1,4 +1,5 @@
 import {debuglog} from 'node:util'
+import {spawn} from 'bun'
 
 const debug = debuglog('core:command:upgrade:verify')
 const DEFAULT_TIMEOUT = 1000 * 30
@@ -14,7 +15,7 @@ const DEFAULT_TIMEOUT = 1000 * 30
  */
 export async function verify(file: string, timeout: number = DEFAULT_TIMEOUT): Promise<void> {
   // every version of the command is able to print its help
-  const child = Bun.spawn([file, '--help'], {
+  const child = spawn([file, '--help'], {
     stdin: 'ignore'
   , stdout: 'ignore'
   , stderr: 'ignore'
