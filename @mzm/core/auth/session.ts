@@ -1,12 +1,17 @@
 /**
  * Keeps the result of `mzm auth login` and hands out a current access token, renewing it
- * when it is about to expire
+ * when it is about to expire.
+ *
+ * It is kept in the credential store of the operating system: Keychain on macOS, libsecret on
+ * linux and Credential Manager on windows. There is no fallback: when the keychain can not be
+ * used, every operation fails
  *
  * @module
  */
+import {createHash} from 'node:crypto'
 import {debuglog} from 'node:util'
-import type {Keychain} from './keychain.ts'
-import {withLock} from './lock.ts'
+import {secrets} from 'bun'
+import {GenericError} from '../error.ts'
 import * as oauth from './oauth.ts'
 import type {TokenResponse} from './oauth.ts'
 
@@ -14,6 +19,15 @@ const debug = debuglog('core:auth:session')
 
 /** Renew this long before the access token expires */
 const REFRESH_SKEW_MS: number = 60 * 1000
+
+/** The keychain service the sign in is kept under */
+const SERVICE: string = 'com.mezmo.mzm'
+
+const KEYCHAIN_HELP: string = [
+  'The sign in is only kept in the credential store of your system: Keychain on macOS,'
+, 'libsecret on linux or Credential Manager on windows. Make sure it is available and unlocked,'
+, 'or set MZM_ACCESS_KEY instead'
+].join(' ')
 
 /** A stored sign in */
 export interface Session {
@@ -79,24 +93,28 @@ export interface SessionManager {
   accessToken: (rejected?: string) => Promise<string | null>
 }
 
-/** Options for {@link createSessionManager} */
-export interface SessionManagerOptions {
-  /** Where the sign in is kept */
-  store: Keychain
-  /** Location of the file used to let one process renew the sign in at a time */
-  lock_file: string
+/** Runs a keychain operation, telling the user what to do when the keychain can not be used */
+async function keychain<T>(action: string, operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation()
+  } catch (err) {
+    debug('unable to %s the keychain: %O', action, err)
+    throw GenericError.from(`Unable to ${action} the system keychain`, KEYCHAIN_HELP)
+  }
 }
 
 /**
- * Creates a session manager
+ * Creates a session manager. Each config directory gets a sign in of its own, the same way
+ * it gets settings of its own
  *
- * @param options Where the sign in is kept
+ * @param config_dir The config directory of the CLI
  */
-export function createSessionManager(options: SessionManagerOptions): SessionManager {
-  const {store, lock_file} = options
+export function createSessionManager(config_dir: string): SessionManager {
+  const digest = createHash('sha256').update(config_dir).digest('hex').slice(0, 16)
+  const entry = {service: SERVICE, name: `session.${digest}`}
 
   async function load(): Promise<Session | null> {
-    const value = await store.get()
+    const value = await keychain('read from', () => secrets.get(entry))
     if (!value) return null
     try {
       return JSON.parse(value) as Session
@@ -107,20 +125,18 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
   }
 
   function write(session: Session): Promise<void> {
-    return store.set(JSON.stringify(session))
+    return keychain('write to', () => secrets.set({...entry, value: JSON.stringify(session)}))
+  }
+
+  async function remove(): Promise<void> {
+    await keychain('remove from', () => secrets.delete(entry))
   }
 
   function isUsable(session: Session, rejected?: string): boolean {
     return session.access_token !== rejected && !needsRefresh(session)
   }
 
-  async function renew(rejected?: string): Promise<string | null> {
-    // a refresh token works once. Whoever held the lock before
-    // may have used it, and stored what it got in return
-    const session = await load()
-    if (!session) return null
-    if (isUsable(session, rejected)) return session.access_token
-
+  async function renew(session: Session, rejected?: string): Promise<string> {
     if (!session.refresh_token) throw new SessionExpiredError()
 
     debug('renewing the access token that expires at %d', session.expires_at)
@@ -133,7 +149,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       // neither the refresh token nor the client will start working again
       if (code === 'invalid_grant' || code === 'invalid_client') {
         debug('the sign in was refused: %O', err)
-        await store.clear()
+        await remove()
         throw new SessionExpiredError('Your sign in has expired or was revoked')
       }
 
@@ -153,21 +169,17 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
 
   return {
     load: load
-  , save(session: Session): Promise<void> {
-      return withLock(lock_file, () => write(session))
-    }
-  , clear(): Promise<Session | null> {
-      return withLock(lock_file, async () => {
-        const session = await load()
-        await store.clear()
-        return session
-      })
+  , save: write
+  , async clear(): Promise<Session | null> {
+      const session = await load()
+      await remove()
+      return session
     }
   , async accessToken(rejected?: string): Promise<string | null> {
       const session = await load()
       if (!session) return null
       if (isUsable(session, rejected)) return session.access_token
-      return withLock(lock_file, () => renew(rejected))
+      return renew(session, rejected)
     }
   }
 }

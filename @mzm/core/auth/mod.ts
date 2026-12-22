@@ -3,9 +3,7 @@
  *
  * @module
  */
-import * as path from 'node:path'
 import {config_dir, storage} from '@mzm/config'
-import {createKeychain, sessionEntry} from './keychain.ts'
 import * as oauth from './oauth.ts'
 import {createSessionManager, type SessionManager} from './session.ts'
 
@@ -13,10 +11,7 @@ import {createSessionManager, type SessionManager} from './session.ts'
 export const HOST_KEY: string = 'core.host.auth'
 
 /** The sign in of the current user */
-export const session: SessionManager = createSessionManager({
-  store: createKeychain(sessionEntry(config_dir))
-, lock_file: path.join(config_dir, 'session.lock')
-})
+export const session: SessionManager = createSessionManager(config_dir)
 
 /**
  * Returns the sign in host: the `--host` flag, then `MZM_AUTH_HOST`, then the `core.host.auth` setting,
@@ -39,6 +34,7 @@ export async function resolveHost(flag?: string): Promise<string> {
 export {oauth}
 export {openBrowser} from './browser.ts'
 export {revoke} from './revoke.ts'
-export {signIn, type SignInOptions} from './sign-in.ts'
+export {signIn} from './sign-in.ts'
+export type {SignInOptions} from '../resource/types.ts'
 export {SessionExpiredError, toSession} from './session.ts'
 export type {Session, SessionManager} from './session.ts'

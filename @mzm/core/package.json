@@ -7,7 +7,6 @@
     ".": "./mod.ts",
     "./assets": "./assets.ts",
     "./auth": "./auth/mod.ts",
-    "./auth/keychain": "./auth/keychain.ts",
     "./release": "./release.ts",
     "./lang": "./lang/mod.ts",
     "./resource": "./resource/mod.ts",

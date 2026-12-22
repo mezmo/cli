@@ -6,18 +6,7 @@
 import * as oauth from './oauth.ts'
 import {toSession, type Session} from './session.ts'
 import {listen} from './loopback.ts'
-
-/** Options for {@link signIn} */
-export interface SignInOptions {
-  /** The sign in host */
-  host: string
-  /** The version of the CLI */
-  version: string
-  /** Sends the user to the sign in page */
-  visit: (url: string) => Promise<void>
-  /** How long the user has to finish */
-  timeout_ms?: number
-}
+import type {SignInOptions} from '../resource/types.ts'
 
 /**
  * Signs a user in, returning the sign in without storing it
