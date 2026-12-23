@@ -33,6 +33,17 @@ script can check for one:
 mzm auth status > /dev/null 2>&1 || echo "not signed in"
 ```
 
+| Option                  | Description                                                                          |
+|-------------------------|--------------------------------------------------------------------------------------|
+| `-o, --output <format>` | `table` (default), `json` or `yaml`                                                  |
+| `-q, --quiet`           | Print only the email of the signed in user, or the last characters of the access key |
+
+In `json` and `yaml`, `method` is `sign_in` or `access_key`. The fields that do not apply to the method are `null`:
+
+```bash
+mzm auth status -o json | jq -r .method
+```
+
 An access key from `MZM_ACCESS_KEY` is reported, but not checked with the server.
 
 ## mzm auth logout

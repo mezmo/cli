@@ -32,8 +32,9 @@ function explain(err: unknown): unknown {
 
 async function email(current: Session): Promise<string | null> {
   try {
-    const claims = await oauth.userinfo(await oauth.discover(current.host, current.client_id), current.access_token)
-    return claims.email ? String(claims.email) : null
+    const discovery = await oauth.discover(current.host, current.client_id)
+    const claims = await oauth.userinfo(discovery, current.access_token)
+    return claims.email || null
   } catch (err) {
     debug('unable to read who signed in: %O', err)
     return null

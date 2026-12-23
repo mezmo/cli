@@ -139,6 +139,42 @@ test('mzm auth status - a current token is not renewed', async () => {
   assertEquals(server.refreshes, 0)
 }, 30_000)
 
+test('mzm auth status - the sign in can be read by scripts', async () => {
+  await signedIn()
+  const json = await run(['auth', 'status', '-o', 'json'])
+  assertEquals(json.code, 0, json.stderr)
+  const {since, ...rest} = JSON.parse(json.stdout)
+  assertEquals(rest, {
+    method: 'sign_in'
+  , user: 'person@example.com'
+  , key_hint: null
+  , host: server.url
+  })
+  assertEquals(new Date(since).toISOString(), since)
+
+  const yaml = await run(['auth', 'status', '-o', 'yaml'])
+  assertStringIncludes(yaml.stdout, 'user: person@example.com', yaml.stderr)
+
+  const quiet = await run(['auth', 'status', '-q'])
+  assertEquals(quiet.stdout.trim(), 'person@example.com', quiet.stderr)
+}, 30_000)
+
+test('mzm auth status - an access key has the same fields as a sign in', async () => {
+  const env = {MZM_ACCESS_KEY: `sta_${'0'.repeat(36)}beef`}
+  const json = await run(['auth', 'status', '-o', 'json'], env)
+  assertEquals(json.code, 0, json.stderr)
+  assertEquals(JSON.parse(json.stdout), {
+    method: 'access_key'
+  , user: null
+  , key_hint: 'beef'
+  , host: null
+  , since: null
+  })
+
+  const quiet = await run(['auth', 'status', '-q'], env)
+  assertEquals(quiet.stdout.trim(), 'beef', quiet.stderr)
+}, 30_000)
+
 test('mzm auth status - a refused token is renewed and checked again', async () => {
   await signedIn()
   server.access_tokens.clear()
