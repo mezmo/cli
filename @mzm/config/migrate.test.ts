@@ -58,6 +58,7 @@ test('migrate - new config file', async () => {
 
   assertEquals(await settings(store), {
     'core.host.api': 'https://api.mezmo.com'
+  , 'core.host.auth': 'https://id.mezmo.com'
   , 'core.host.stream': 'https://tail.mezmo.com'
   , 'core.log.level': 'ERROR'
   , 'core.upgrade.timeout': 300000
@@ -73,7 +74,7 @@ test('migrate - new config file', async () => {
   ], 'tables created')
 
   assertEquals(versions(db), {
-    schema: [{version: 5}]
+    schema: [{version: 6}]
   , pragma: 3
   }, 'user_version is held at the last version a deno built release understands')
 })
@@ -90,6 +91,7 @@ test('migrate - config file from a deno built release', async () => {
   assertEquals(imported, {
     'core.account.current': 'fixture-account'
   , 'core.host.api': 'https://api.example.com'
+  , 'core.host.auth': 'https://id.mezmo.com'
   , 'core.host.stream': 'https://tail.mezmo.com'
   , 'core.log.level': 'ERROR'
   , 'core.upgrade.timeout': 300000
@@ -122,7 +124,7 @@ test('migrate - config file from a deno built release', async () => {
   assertEquals(kv_after, kv_before, 'deno kv data is not modified')
 
   assertEquals(versions(db), {
-    schema: [{version: 5}]
+    schema: [{version: 6}]
   , pragma: 3
   }, 'user_version is not moved past what a deno built release understands')
 })
@@ -144,7 +146,7 @@ test('migrate - runs once', async () => {
   assertEquals(await store.getOne('core.host.api'), 'https://api.changed.com', 'changed setting is not replaced by the import')
   assertEquals(await store.getOne('core.account.current'), null, 'removed setting is not imported again')
   assertEquals(versions(db), {
-    schema: [{version: 5}]
+    schema: [{version: 6}]
   , pragma: 3
   }, 'version unchanged')
 })
@@ -170,7 +172,26 @@ test('migrate - config file from an older deno built release', async () => {
   assertEquals(await store.getOne('core.host.api'), 'https://api.example.com', 'imported setting wins over the default')
   assertEquals(await store.getOne('core.upgrade.timeout'), 300000, 'setting present')
   assertEquals(versions(db), {
-    schema: [{version: 5}]
+    schema: [{version: 6}]
+  , pragma: 3
+  }, 'migrated to the latest version')
+})
+
+test('migrate - sign in host already set', async () => {
+  {
+    const {db, store} = open()
+    await migrate(db, store)
+    db.run(`UPDATE schema_version SET version = 5`)
+    await store.set('core.host.auth', 'https://id.example.com')
+    db.close()
+  }
+
+  const {db, store} = open()
+  await migrate(db, store)
+
+  assertEquals(await store.getOne('core.host.auth'), 'https://id.example.com', 'existing sign in host is kept')
+  assertEquals(versions(db), {
+    schema: [{version: 6}]
   , pragma: 3
   }, 'migrated to the latest version')
 })

@@ -56,3 +56,15 @@ export type AgentsDocument = {
   schema: number
 , agents: Array<AgentStatus>
 }
+
+/** Options for signIn */
+export interface SignInOptions {
+  /** The sign in host */
+  host: string
+  /** The version of the CLI */
+  version: string
+  /** Sends the user to the sign in page */
+  visit: (url: string) => Promise<void>
+  /** How long the user has to finish */
+  timeout_ms?: number
+}
