@@ -1,5 +1,19 @@
 ## Changelog
 
+# [3.3.0](https://github.com/mezmo/cli/compare/v3.2.0...v3.3.0) (2026-12-23)
+
+
+### Code Refactoring
+
+* import bun apis from the bun module (#56) [3901479](https://github.com/mezmo/cli/commit/390147986db27fcc3dc3ff6fa7fbda6ad72b7d79) - GitHub, closes: [#56](https://github.com/mezmo/cli/issues/56)
+
+
+### Features
+
+* **auth**: add mzm auth login, logout and status (#59) [90d4070](https://github.com/mezmo/cli/commit/90d4070d8a39863bab78dc2829b8074cc16fc5c2) - GitHub, closes: [#59](https://github.com/mezmo/cli/issues/59)
+* **core**: add oauth sign in session library (#57) [009ba70](https://github.com/mezmo/cli/commit/009ba70ab80620e752a9205ad688df20e91597cb) - GitHub, closes: [#57](https://github.com/mezmo/cli/issues/57)
+* **core**: use the sign in credential for api requests (#58) [047646d](https://github.com/mezmo/cli/commit/047646d56367e1d04bced9bb9d7978d4b34689f7) - GitHub, closes: [#58](https://github.com/mezmo/cli/issues/58)
+
 # [3.2.0](https://github.com/mezmo/cli/compare/v3.1.0...v3.2.0) (2026-12-21)
 
 
