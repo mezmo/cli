@@ -3,18 +3,19 @@
 ## Preconditions
 
 - `mzm` must already be installed and available on `PATH`.
-- `MZM_ACCESS_KEY` must be set for Mezmo API operations.
+- Mezmo API operations need a credential: a sign in from `mzm auth login`, or `MZM_ACCESS_KEY`, which is used when both are present.
 - `EDITOR` should be set when using interactive `mzm create ...` or `mzm edit ...` flows.
 
 Check the environment before starting:
 
 ```bash
 mzm version
-printenv MZM_ACCESS_KEY
+mzm auth status
 printenv EDITOR
 ```
 
-If `mzm` or `MZM_ACCESS_KEY` is missing, surface the missing prerequisite and stop. This skill does not assume a hidden fallback.
+If `mzm` or a credential is missing, surface the missing prerequisite and stop. Do not print `MZM_ACCESS_KEY`, or run
+`mzm auth login` or `mzm auth logout` without the user asking: signing in needs their browser. This skill does not assume a hidden fallback.
 
 ## Enterprise Access Keys
 

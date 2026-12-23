@@ -24,7 +24,7 @@ The `mzm create` command provides three ways to create resources in the Mezmo pl
 2. **Interactive category creation** (`mzm create category`) - Create a category using a text editor
 3. **Interactive view creation** (`mzm create view`) - Create a view using a text editor
 
-All resource creation operations require authentication via the `MZM_ACCESS_KEY` environment variable.
+All resource creation operations require authentication via `mzm auth login` or the `MZM_ACCESS_KEY` environment variable.
 
 ---
 
@@ -1086,7 +1086,7 @@ mzm log search --with-view "my-view"
 
 | Variable | Required | Description | Default |
 |----------|----------|-------------|---------|
-| `MZM_ACCESS_KEY` | **Yes** | Mezmo platform access key for authentication | None |
+| `MZM_ACCESS_KEY` | No | Mezmo platform access key. Required when not signed in with `mzm auth login` | None |
 | `EDITOR` | No | Text editor for interactive resource creation | `vi` (Unix) / `notepad.exe` (Windows) |
 
 ---

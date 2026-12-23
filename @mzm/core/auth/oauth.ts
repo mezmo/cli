@@ -24,6 +24,9 @@ export type Configuration = client.Configuration
 /** A token endpoint response (RFC 6749 5.1) */
 export type TokenResponse = client.TokenEndpointResponse
 
+/** The claims of the signed in user. Empty when the server has no userinfo endpoint */
+export type Claims = Partial<client.UserInfoResponse>
+
 /** An error answered by the authorization server, in the shape of RFC 6749 5.2 */
 export class OAuthError extends Error {
   code: string
@@ -233,7 +236,7 @@ export async function revoke(
 }
 
 /** Reads the claims of the signed in user */
-export async function userinfo(config: Configuration, access_token: string): Promise<Record<string, unknown>> {
+export async function userinfo(config: Configuration, access_token: string): Promise<Claims> {
   if (!config.serverMetadata().userinfo_endpoint) return {}
   return attempt(config, () => client.fetchUserInfo(config, access_token, client.skipSubjectCheck))
 }
