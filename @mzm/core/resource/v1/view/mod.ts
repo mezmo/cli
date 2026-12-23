@@ -26,7 +26,7 @@ export async function get(view_id: string, params?: Record<string, string>): Pro
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -73,7 +73,7 @@ export async function list(params?: Record<string, string>): Promise<IViewListRe
     switch (status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -106,7 +106,7 @@ export async function create(spec: ViewSpec): Promise<View> {
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -147,7 +147,7 @@ export async function remove(view_id: string): Promise<void> {
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }
@@ -191,7 +191,7 @@ export async function update(spec: ViewSpec): Promise<View> {
     switch(status) {
       case 401: {
         throw AuthorizationError.from(
-          'There was a problem authenticating the previous operation. Make sure your access key is still valid'
+          'There was a problem authenticating the previous operation. Make sure your sign in or access key is still valid'
         , cast?.response?.data
         )
       }

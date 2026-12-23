@@ -1,3 +1,4 @@
+import {AuthorizationError} from '@mzm/core/error'
 import {info} from '@mzm/core/release'
 
 const {version} = info()
@@ -40,6 +41,12 @@ export class Socket extends EventTarget {
   reconnect_timer: ReturnType<typeof setTimeout> | undefined
   reconnect_delay: number = 2000
   json: boolean = false
+  /**
+   * Returns the Authorization header to reconnect with. The one the socket was created with is
+   * used when this is not set. When it throws an AuthorizationError the socket closes and
+   * dispatches `unauthorized`, with the error as its detail
+   */
+  authorize: (() => Promise<string>) | undefined
   constructor(
     url: string,
     options: SocketOptions,
@@ -93,9 +100,24 @@ export class Socket extends EventTarget {
     this.reconnect_timer = setTimeout(() => {
       if (this.controller.signal.aborted) return
       this.dispatchEvent(new Event('reconnecting'))
-      this.open()
+      this.reopen()
     }, this.reconnect_delay)
   }
+
+  private async reopen(): Promise<void> {
+    try {
+      if (this.authorize) this.headers.set('Authorization', await this.authorize())
+    } catch (err) {
+      if (this.controller.signal.aborted) return
+      // anything else, such as the network being down, may work the next time
+      if (!(err instanceof AuthorizationError)) return this.reconnect()
+      this.close()
+      this.dispatchEvent(new CustomEvent('unauthorized', {detail: err}))
+      return
+    }
+    if (!this.controller.signal.aborted) this.open()
+  }
+
   private onOpen() {
     this.connected = true
     this.dispatchEvent(new Event('open'))

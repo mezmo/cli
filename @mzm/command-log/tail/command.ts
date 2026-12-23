@@ -7,7 +7,7 @@ import type {RejectedDetail, SocketOptions} from './web-socket.ts'
 import {storage} from '@mzm/config'
 import {toArray} from '@mzm/core/lang'
 import {WINDOWS} from '@mzm/core/platform'
-import {DELEGATE_HEADER, delegateAccount} from '@mzm/core/resource/auth'
+import {ACCESS_KEY, DELEGATE_HEADER, credential, delegateAccount} from '@mzm/core/resource/auth'
 
 const debug = debuglog('core:command:log:tail')
 const OutputFormat = new EnumType(['json', 'pretty'])
@@ -49,10 +49,7 @@ const tail = new MZMCommand()
   .group('Formatting options')
   .option('-o, --output [format:format]', 'Output raw JSON', {default: 'pretty'})
   .action(async function(options: any, query?: string) {
-    const ACCESS_KEY: string | undefined = options.accessKey ?? ''
-    if (!ACCESS_KEY) throw AuthorizationError.from(
-      `Make sure the environment variable ${colors.magenta('MZM_ACCESS_KEY')} is set`
-    )
+    const access_token: string = await credential()
     const STREAM_HOST = await storage.getOne('core.host.stream')
     const headers = new Headers()
     debug('stream host: %s', STREAM_HOST)
@@ -89,7 +86,7 @@ const tail = new MZMCommand()
     tail_params.levels = toArray(options.level).join(',')
     tail_params.apps = toArray(options.app).join(',')
 
-    headers.append('Authorization', `Token ${ACCESS_KEY}`)
+    headers.append('Authorization', `Token ${access_token}`)
 
     const account_id = await delegateAccount()
     if (account_id) headers.append(DELEGATE_HEADER, account_id)
@@ -101,6 +98,11 @@ const tail = new MZMCommand()
     , options.output === 'json'
     , [PROTOCOL.JSON]
     )
+
+    // a stream can outlive the access token of a sign in
+    ws.authorize = async () => {
+      return `Token ${await credential()}`
+    }
 
     ws.addEventListener('open', () => {
       debug('web socket connected: %s', STREAM_HOST)
@@ -124,7 +126,9 @@ const tail = new MZMCommand()
         const {status} = event.detail
         debug('connection rejected: %s', event.detail.message)
         if (status === 401 || status === 403) return reject(AuthorizationError.from(
-          `The access key was rejected. Check that ${colors.magenta('MZM_ACCESS_KEY')} is valid`
+          ACCESS_KEY
+            ? `The access key was rejected. Check that ${colors.magenta('MZM_ACCESS_KEY')} is valid`
+            : `Your sign in was rejected. Run ${colors.magenta('mzm auth login')} to sign in again`
         , {status}
         ))
 
@@ -132,6 +136,10 @@ const tail = new MZMCommand()
           `The log stream refused the connection (HTTP ${status})`
         , {status}
         ))
+      }) as EventListener)
+
+      ws.addEventListener('unauthorized', ((event: CustomEvent<Error>) => {
+        reject(event.detail)
       }) as EventListener)
 
       if (!WINDOWS) process.on('SIGTERM', stop)
