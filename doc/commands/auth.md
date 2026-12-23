@@ -26,7 +26,7 @@ browser does not open.
 
 ## mzm auth status
 
-Shows how commands authenticate, and who is signed in. It exits with code `2` when there is no credential, so a
+Shows how commands authenticate, who is signed in, the account of the sign in, and when its token expires. It exits with code `2` when there is no credential, so a
 script can check for one:
 
 ```bash
@@ -42,7 +42,14 @@ In `json` and `yaml`, `method` is `sign_in` or `access_key`. The fields that do 
 
 ```bash
 mzm auth status -o json | jq -r .method
+mzm auth status -o json | jq -r .account.id
+mzm auth status -o json | jq -r .token_expires
 ```
+
+- **`account`:** the `id` and `name` of the account chosen while signing in. If it can not be read, a warning is
+  printed to stderr and it is `null`.
+- **`token_expires`:** when the current access token expires. The token is renewed as you use the CLI, so this is not
+  when you have to sign in again.
 
 An access key from `MZM_ACCESS_KEY` is reported, but not checked with the server.
 

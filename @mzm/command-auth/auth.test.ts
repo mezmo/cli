@@ -143,20 +143,28 @@ test('mzm auth status - the sign in can be read by scripts', async () => {
   await signedIn()
   const json = await run(['auth', 'status', '-o', 'json'])
   assertEquals(json.code, 0, json.stderr)
-  const {since, ...rest} = JSON.parse(json.stdout)
+  const {since, token_expires, ...rest} = JSON.parse(json.stdout)
   assertEquals(rest, {
     method: 'sign_in'
   , user: 'person@example.com'
+  , account: {id: 'abc123', name: 'Example'}
   , key_hint: null
   , host: server.url
   })
   assertEquals(new Date(since).toISOString(), since)
+  const {expires_at} = JSON.parse(stored() as string)
+  assertEquals(token_expires, new Date(expires_at).toISOString())
+
+  const table = await run(['auth', 'status'])
+  assertStringIncludes(table.stdout, 'Example (abc123)', table.stderr)
+  assertStringIncludes(table.stdout, 'TOKEN EXPIRES')
 
   const yaml = await run(['auth', 'status', '-o', 'yaml'])
   assertStringIncludes(yaml.stdout, 'user: person@example.com', yaml.stderr)
 
   const quiet = await run(['auth', 'status', '-q'])
   assertEquals(quiet.stdout.trim(), 'person@example.com', quiet.stderr)
+  assertEquals(server.api_requests.length, 3, 'the account is not read with --quiet')
 }, 30_000)
 
 test('mzm auth status - an access key has the same fields as a sign in', async () => {
@@ -166,13 +174,27 @@ test('mzm auth status - an access key has the same fields as a sign in', async (
   assertEquals(JSON.parse(json.stdout), {
     method: 'access_key'
   , user: null
+  , account: null
   , key_hint: 'beef'
   , host: null
   , since: null
+  , token_expires: null
   })
 
   const quiet = await run(['auth', 'status', '-q'], env)
   assertEquals(quiet.stdout.trim(), 'beef', quiet.stderr)
+}, 30_000)
+
+test('mzm auth status - the sign in is shown when its account can not be read', async () => {
+  await signedIn()
+  // nothing listens on port 1
+  await run(['config', 'set', 'core.host.api', 'http://127.0.0.1:1'])
+  const result = await run(['auth', 'status', '-o', 'json'])
+  assertEquals(result.code, 0, result.stderr)
+  assertStringIncludes(result.stderr, 'Unable to read your account')
+  const status = JSON.parse(result.stdout)
+  assertEquals(status.user, 'person@example.com')
+  assertEquals(status.account, null)
 }, 30_000)
 
 test('mzm auth status - a refused token is renewed and checked again', async () => {

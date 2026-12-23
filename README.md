@@ -63,7 +63,7 @@ Install the [Mezmo agent plugins](https://github.com/mezmo/agent-plugins) for co
 
 #### Auth Commands
 - `mzm auth login` - Sign in to Mezmo through the browser
-- `mzm auth status` - Show how commands authenticate, and who is signed in
+- `mzm auth status` - Show how commands authenticate, who is signed in, their account, and when the token expires
 - `mzm auth logout` - Sign out
 
 #### Config Commands
