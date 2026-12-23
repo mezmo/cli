@@ -109,11 +109,11 @@ test('mzm auth - sign in, use it and sign out', async () => {
   assertEquals(stored(), null)
 }, 30_000)
 
-for (const action of ['read', 'write']) {
+for (const [action, message] of [['read', 'read from'], ['write', 'write to']]) {
   test(`mzm auth - a keychain ${action} failure revokes the new sign in`, async () => {
     const result = await login({MZM_TEST_KEYCHAIN_FAILURE: action})
     assertEquals(result.code, 1, result.stderr)
-    assertStringIncludes(result.stderr, `keychain ${action} failed`)
+    assertStringIncludes(result.stderr, `Unable to ${message} the system keychain`)
     assertEquals(server.clients.size, 1, 'the sign in was authorized')
     assertEquals(server.access_tokens.size, 0, 'the new grant is revoked')
   }, 30_000)
